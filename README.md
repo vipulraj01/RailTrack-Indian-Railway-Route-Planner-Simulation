@@ -1,4 +1,4 @@
-<![CDATA[<div align="center">
+<div align="center">
 
 # 🚂 RAILTRACK
 
@@ -32,6 +32,7 @@ The system processes the entire Indian railway network — over **10,000+ statio
 ## ✨ Features
 
 ### 🗺️ Route Planner (`railtrack.html`)
+
 - **Shortest path routing** between any two stations using Dijkstra's algorithm on the enriched rail graph
 - **Alternate route discovery** to find multiple path options
 - **Via stops** — add intermediate waypoints with drag-to-reorder support
@@ -42,6 +43,7 @@ The system processes the entire Indian railway network — over **10,000+ statio
 - **Map layers** — toggle track network, stations, platform dots, route visualization
 
 ### 🎬 Journey Simulation Engine (`journey_sim.js`)
+
 - **Timetable-based simulation** — fetches real timetable data from IndiaRailInfo and simulates train movement along the actual route
 - **Real-time playback** with adjustable speed (1x to 100x)
 - **Interactive scrubbing** — click/drag the progress bar to jump to any point in the journey
@@ -52,25 +54,29 @@ The system processes the entire Indian railway network — over **10,000+ statio
 - **Shortcut detection** — automatically detects shorter route alternatives
 
 ### 📡 Live Train Tracking
+
 - **Real-time GPS tracking** of any Indian Railways train via RailRadar API
 - **Live delay monitoring** with arrival/departure delay at each station
 - **Multi-train tracking** — track multiple trains simultaneously on the map
 - **Live delay management mode** — overlay real-time delays onto the simulation
 
 ### ⚡ Priority Engine (`railnet_priority_score.py`)
-- **Priority scoring** (1–100) based on train category, current delay, and time of day
+
+- **Priority scoring** (1-100) based on train category, current delay, and time of day
 - **Train type classification** — Vande Bharat, Rajdhani, Shatabdi, Superfast, Mail/Express, Passenger, EMU, etc.
 - **Delay urgency bonus** — delayed trains get higher priority scores
-- **Peak hour weighting** — trains during rush hours (7–10 AM, 5–9 PM) get priority boost
+- **Peak hour weighting** — trains during rush hours (7-10 AM, 5-9 PM) get priority boost
 - **5-tier classification** — P1 (Critical) through P5 (Lowest)
 
 ### 🕒 Delay Solver
+
 - **Tactical delay recovery** — MPS (Maximum Permissible Speed) sprint analysis
 - **Decision engine** — generates PASS/YIELD/HOLD orders for crossing trains based on priority scores
 - **Siding utilization** — identifies available sidings for train parking during delays
 - **Real-time priority comparison** between your train and crossing/overtaking traffic
 
 ### 🖥️ Delay Management Dashboard (`train-dashboard_v5_1.html`)
+
 - **Full operations dashboard** with CRT-style dark UI
 - **Station Delay Manager** — platform occupancy, dispatch queue, conflict detection
 - **Train Manager** — route timeline, stop-by-stop delay tracking, tactical decisions
@@ -83,35 +89,34 @@ The system processes the entire Indian railway network — over **10,000+ statio
 ## 🏗️ Architecture
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                        FRONTEND                              │
-│                                                              │
-│  railtrack.html          train-dashboard_v5_1.html           │
-│  ┌──────────────┐        ┌──────────────────────┐            │
-│  │ Route Planner│        │ Delay Management     │            │
-│  │ Simulation   │        │ Live Tracking        │            │
-│  │ Map Viz      │        │ Station Manager      │            │
-│  └──────┬───────┘        └──────────┬───────────┘            │
-│         │                           │                        │
-│         └─────────┬─────────────────┘                        │
-│                   │                                          │
-│          journey_sim.js (Simulation Engine)                   │
-└───────────────────┼──────────────────────────────────────────┘
-                    │
-        ┌───────────┼───────────┐
-        ▼           ▼           ▼
-┌──────────┐ ┌───────────┐ ┌──────────────┐
-│route_api │ │live_proxy  │ │ Static Files │
-│  :8082   │ │   :8081    │ │    :8080     │
-│(Python)  │ │  (Node.js) │ │(http.server) │
-└────┬─────┘ └─────┬─────┘ └──────┬───────┘
-     │             │              │
-     ▼             ▼              ▼
-┌──────────┐ ┌──────────┐ ┌────────────────┐
-│IndiaRail │ │RailRadar │ │rail_graph_     │
-│Info      │ │Live API  │ │enriched.json   │
-│(Scraper) │ │          │ │(~90MB graph)   │
-└──────────┘ └──────────┘ └────────────────┘
+                         FRONTEND
+  ┌─────────────────────────────────────────────────┐
+  │                                                 │
+  │  railtrack.html        train-dashboard_v5_1     │
+  │  ┌─────────────┐       ┌──────────────────┐    │
+  │  │Route Planner│       │Delay Management  │    │
+  │  │Simulation   │       │Live Tracking     │    │
+  │  │Map Viz      │       │Station Manager   │    │
+  │  └──────┬──────┘       └────────┬─────────┘    │
+  │         │                       │               │
+  │         └────────┬──────────────┘               │
+  │                  │                              │
+  │        journey_sim.js (Sim Engine)              │
+  └──────────────────┼──────────────────────────────┘
+                     │
+        ┌────────────┼────────────┐
+        v            v            v
+  ┌──────────┐ ┌──────────┐ ┌──────────────┐
+  │route_api │ │live_proxy│ │Static Files  │
+  │  :8082   │ │  :8081   │ │   :8080      │
+  │(Python)  │ │(Node.js) │ │(http.server) │
+  └────┬─────┘ └────┬─────┘ └──────┬───────┘
+       v            v              v
+  ┌──────────┐ ┌──────────┐ ┌──────────────┐
+  │IndiaRail │ │RailRadar │ │rail_graph_   │
+  │Info      │ │Live API  │ │enriched.json │
+  │(Scraper) │ │          │ │(~90MB graph) │
+  └──────────┘ └──────────┘ └──────────────┘
 ```
 
 ---
@@ -124,7 +129,7 @@ The system processes the entire Indian railway network — over **10,000+ statio
 | **Map Tiles** | CartoDB Dark, OpenRailwayMap overlay |
 | **Backend API** | Python (http.server), Playwright (web scraping) |
 | **CORS Proxy** | Node.js |
-| **Graph Data** | OpenStreetMap → GeoJSON → Custom rail graph |
+| **Graph Data** | OpenStreetMap to GeoJSON to Custom rail graph |
 | **Live Data** | RailRadar API, IndiaRailInfo timetables |
 | **Routing** | Dijkstra's algorithm on weighted rail graph |
 | **Fonts** | Orbitron, Rajdhani, JetBrains Mono |
@@ -165,6 +170,7 @@ Replace `YOUR_RAILRADAR_API_KEY` in the following files with your actual API key
 - `delay_arr_dep.py` (1 occurrence)
 
 You can do this quickly with:
+
 ```bash
 sed -i 's/YOUR_RAILRADAR_API_KEY/your_actual_key_here/g' route_api.py live_proxy.js train-dashboard_v5_1.html priortygpt.py delay_arr_dep.py
 ```
@@ -173,23 +179,32 @@ sed -i 's/YOUR_RAILRADAR_API_KEY/your_actual_key_here/g' route_api.py live_proxy
 
 The enriched rail graph (`rail_graph_enriched.json`, ~90MB) is required but not included in the repo due to size. To generate it:
 
-#### Step 1: Download India OSM Data
+**Step 1: Download India OSM Data**
+
 Download the India PBF file from [Geofabrik](https://download.geofabrik.de/asia/india.html):
+
 ```bash
 wget https://download.geofabrik.de/asia/india-latest.osm.pbf
 ```
 
-#### Step 2: Extract Railway Data
+**Step 2: Extract Railway Data**
+
 Use `osmium` to filter railway features:
+
 ```bash
 # Install osmium: brew install osmium-tool (macOS) or apt install osmium-tool (Linux)
-osmium tags-filter india-latest.osm.pbf w/railway=rail w/railway=narrow_gauge n/railway=station n/railway=halt n/railway=switch n/public_transport=stop_position -o india_railways.osm.pbf
+osmium tags-filter india-latest.osm.pbf \
+  w/railway=rail w/railway=narrow_gauge \
+  n/railway=station n/railway=halt n/railway=switch \
+  n/public_transport=stop_position \
+  -o india_railways.osm.pbf
 
 # Convert to GeoJSON
 ogr2ogr -f GeoJSON india_rail_clean.geojson india_railways.osm.pbf lines points
 ```
 
-#### Step 3: Build the Graph
+**Step 3: Build the Graph**
+
 ```bash
 python3 build_graph.py          # Creates rail_graph.json (~54MB)
 python3 enrich_graph.py         # Creates rail_graph_enriched.json (~90MB)
@@ -214,8 +229,8 @@ node live_proxy.js
 
 ### 6. Open in Browser
 
-- **Route Planner & Simulation:** [http://localhost:8080/railtrack.html](http://localhost:8080/railtrack.html)
-- **Delay Management Dashboard:** [http://localhost:8080/train-dashboard_v5_1.html](http://localhost:8080/train-dashboard_v5_1.html)
+- **Route Planner & Simulation:** http://localhost:8080/railtrack.html
+- **Delay Management Dashboard:** http://localhost:8080/train-dashboard_v5_1.html
 
 ---
 
@@ -258,7 +273,7 @@ railtrack/
 1. Switch to the **SIMULATION** tab in the top nav
 2. Enter a train number (e.g., `12301` for Rajdhani Express)
 3. Select a running day from the dropdown
-4. Click **▶ SIMULATE** to start timetable playback
+4. Click **SIMULATE** to start timetable playback
 5. Use the progress bar to scrub through the journey
 6. Enable **DELAY** mode to overlay average delays
 7. Enable **SOLVE DELAY** for tactical delay recovery suggestions
@@ -267,7 +282,7 @@ railtrack/
 
 1. In the Simulation tab, under **Live Delay Management**
 2. Enter a train number and select a date
-3. Click **⚙️ MANAGE** to fetch live delay data
+3. Click **MANAGE** to fetch live delay data
 4. The simulation will sync to real-time position with delay overlay
 
 ### Dashboard
@@ -289,7 +304,7 @@ The `route_api.py` server (port 8082) exposes:
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /api/train-route?train=12301` | Fetch timetable & station sequence |
+| `GET /api/train-route?train=12301` | Fetch timetable and station sequence |
 | `GET /api/train-route?train=12301&xing=true` | Include crossing/overtaking data |
 | `GET /api/train-days?train=12301` | Get running days for a train |
 | `GET /api/average-delay?train=12301` | Fetch average delay statistics |
@@ -307,24 +322,25 @@ The `live_proxy.js` server (port 8081) exposes:
 
 ## 📊 Priority Score System
 
-The priority engine assigns scores from **1–100** based on:
+The priority engine assigns scores from **1 to 100** based on:
 
 | Factor | Weight | Description |
 |--------|--------|-------------|
-| **Base Score** | 20–100 | Train category (Vande Bharat=100, Passenger=20) |
-| **Speed Score** | 0–20 | Operational speed tier |
-| **Service Score** | 0–20 | Amenity/service class weight |
-| **Delay Bonus** | 0–40 | +1 per 2 minutes of delay (capped at 40) |
-| **Peak Bonus** | 0–10 | +10 during rush hours (7-10 AM, 5-9 PM) |
+| **Base Score** | 20-100 | Train category (Vande Bharat=100, Passenger=20) |
+| **Speed Score** | 0-20 | Operational speed tier |
+| **Service Score** | 0-20 | Amenity/service class weight |
+| **Delay Bonus** | 0-40 | +1 per 2 minutes of delay (capped at 40) |
+| **Peak Bonus** | 0-10 | +10 during rush hours (7-10 AM, 5-9 PM) |
 
 **Priority Tiers:**
+
 | Score Range | Tier | Label |
 |-------------|------|-------|
-| 85–100 | P1 | CRITICAL PRIORITY |
-| 65–84 | P2 | HIGH PRIORITY |
-| 45–64 | P3 | MEDIUM PRIORITY |
-| 25–44 | P4 | LOW PRIORITY |
-| 1–24 | P5 | LOWEST PRIORITY |
+| 85-100 | P1 | CRITICAL PRIORITY |
+| 65-84 | P2 | HIGH PRIORITY |
+| 45-64 | P3 | MEDIUM PRIORITY |
+| 25-44 | P4 | LOW PRIORITY |
+| 1-24 | P5 | LOWEST PRIORITY |
 
 ---
 
@@ -362,7 +378,6 @@ This project is open source and available under the [MIT License](LICENSE).
 
 **Built with ❤️ for Indian Railways enthusiasts**
 
-*If you find this project useful, please ⭐ star the repo!*
+*If you find this project useful, please star the repo!*
 
 </div>
-]]>
