@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAILTRACK — Indian Railway Route Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#060a10;--panel:#0b1018;--border:#1a2535;
+  --teal:#00e5cc;--teal-dim:#00897b;
+  --amber:#ffb300;--red:#ff4757;--green:#2ed573;
+  --text:#c8d6e5;--dim:#4a6070;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{height:50px;display:flex;align-items:center;padding:0 18px;border-bottom:1px solid var(--border);background:#07090f;gap:14px;flex-shrink:0;z-index:1000}
+.logo{font-family:'Orbitron',monospace;font-size:17px;font-weight:900;letter-spacing:4px;color:var(--teal);text-shadow:0 0 20px rgba(0,229,204,.5)}
+.logo span{color:var(--amber)}
+.badge{background:rgba(0,229,204,.07);border:1px solid rgba(0,229,204,.18);color:var(--teal);font-size:9px;font-family:'JetBrains Mono',monospace;padding:2px 8px;letter-spacing:2px}
+.hr{margin-left:auto;display:flex;gap:18px;align-items:center}
+.hp{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim)}
+.hp b{color:var(--teal)}
+#h-route{display:none}
+.main{display:flex;flex:1;overflow:hidden;position:relative}
+.map-layers-panel { background: rgba(13,21,32,0.85); border-bottom: 1px solid var(--border); overflow: hidden; }
+.sb, .sb-right { width: 300px; flex-shrink: 0; background: var(--panel); display: flex; flex-direction: column; overflow-y: auto; z-index: 1000; }
+.sb { border-right: 1px solid var(--border); }
+.sb-right { border-left: 1px solid var(--border); }
+.sb-right > div { flex-shrink: 0; }
+.sb::-webkit-scrollbar, .sb-right::-webkit-scrollbar { width: 3px; }
+.sb::-webkit-scrollbar-thumb, .sb-right::-webkit-scrollbar-thumb { background: var(--border); }
+.sh{padding:11px 16px 8px;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:3px;color:var(--dim);border-bottom:1px solid var(--border)}
+.ig{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.il{font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace;letter-spacing:1px;margin-bottom:3px}
+.iw{position:relative}
+.si{width:100%;background:#0d1520;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:500;padding:9px 10px 9px 32px;outline:none;transition:border-color .2s}
+.si:focus{border-color:var(--teal)}
+.si::placeholder{color:var(--dim)}
+.ii{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+.ac{position:absolute;top:100%;left:0;right:0;background:#0d1a26;border:1px solid var(--teal-dim);border-top:none;z-index:9999;max-height:180px;overflow-y:auto;display:none}
+.ac.open{display:block}
+.ai{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(26,37,53,.5);display:flex;justify-content:space-between;align-items:center}
+.ai:hover{background:rgba(0,229,204,.07);color:var(--teal)}
+.acode{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--amber)}
+.btn-go{background:linear-gradient(135deg,var(--teal-dim),var(--teal));border:none;color:#000;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;padding:11px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.btn-go:hover{opacity:.88}
+.btn-go:disabled{opacity:.35;cursor:not-allowed}
+.btn-cl{background:transparent;border:1px solid var(--border);color:var(--dim);font-family:'Rajdhani',sans-serif;font-size:13px;padding:7px;cursor:pointer;width:100%;transition:all .2s}
+.btn-cl:hover{border-color:var(--red);color:var(--red)}
+.pres{padding:10px 14px;display:flex;flex-direction:column;gap:5px}
+.pb{background:rgba(26,37,53,.4);border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:12px;padding:6px 10px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.pb:hover{border-color:var(--teal-dim);color:var(--teal);background:rgba(0,137,123,.08)}
+.pd{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)}
+.rr{padding:12px 14px;border-top:1px solid var(--border);display:none}
+.rr .sec-body.open{max-height:400px;overflow-y:auto}
+.rr .sec-body.open::-webkit-scrollbar{width:3px}
+.rr .sec-body.open::-webkit-scrollbar-thumb{background:var(--border)}
+.rr.show{display:block}
+.rs{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(26,37,53,.6);font-size:13px}
+.rs:last-of-type{border-bottom:none}
+.rl{color:var(--dim)}
+.rv{font-family:'JetBrains Mono',monospace;color:var(--teal);font-size:12px}
+.rv.a{color:var(--amber)}
+.tl{margin-top:12px}
+.tlh{font-size:9px;letter-spacing:2px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.tli{display:flex;gap:10px;align-items:flex-start;padding:3px 0;position:relative}
+.tld{width:9px;height:9px;border-radius:50%;background:var(--dim);margin-top:4px;flex-shrink:0;z-index:1}
+.tli.o .tld{background:var(--green);box-shadow:0 0 8px var(--green)}
+.tli.d .tld{background:var(--red);box-shadow:0 0 8px var(--red)}
+.tlv{position:absolute;left:4px;top:13px;bottom:-4px;width:1px;background:var(--border)}
+.tli:last-child .tlv{display:none}
+.tln{font-size:13px;font-weight:600;line-height:1.3}
+.tlx{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)}
+.ly{padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+.lr{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.ll{color:var(--dim)}
+.tog{width:32px;height:17px;background:var(--border);border-radius:9px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--teal-dim)}
+.tog::after{content:'';position:absolute;width:11px;height:11px;border-radius:50%;background:white;top:3px;left:3px;transition:left .2s}
+.tog.on::after{left:18px}
+.sec-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0}
+/* Live Trains */
+.lt-section{padding:10px 14px}
+.lt-input-row{display:flex;gap:6px;margin-bottom:10px}
+.lt-input-row input{flex:1;background:#0d1520;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;padding:8px 10px;outline:none;transition:border-color .2s}
+.lt-input-row input:focus{border-color:var(--amber)}
+.lt-input-row input::placeholder{color:var(--dim)}
+.lt-input-row button{background:linear-gradient(135deg,#e67e22,#f39c12);border:none;color:#000;font-family:'Orbitron',monospace;font-size:8px;font-weight:700;letter-spacing:1px;padding:8px 12px;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.lt-input-row button:hover{opacity:.85}
+.lt-count{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);padding:2px 0 6px;text-align:center;letter-spacing:1px}
+.lt-card{background:rgba(26,37,53,.5);border:1px solid var(--border);padding:10px 12px;margin-bottom:6px;position:relative;transition:border-color .2s}
+.lt-card:hover{border-color:rgba(255,179,0,.3)}
+.lt-card-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.lt-card-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:lt-pulse 2s ease-in-out infinite}
+@keyframes lt-pulse{0%,100%{box-shadow:0 0 4px var(--green)}50%{box-shadow:0 0 14px var(--green),0 0 24px rgba(46,213,115,.3)}}
+.lt-card-num{font-family:'Orbitron',monospace;font-size:10px;color:var(--amber);letter-spacing:2px}
+.lt-card-name{font-size:12px;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.lt-card-rm{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer;padding:2px 4px;line-height:1;transition:color .2s}
+.lt-card-rm:hover{color:var(--red)}
+.lt-card-info{display:flex;flex-wrap:wrap;gap:4px 10px}
+.lt-info-row{display:flex;justify-content:space-between;flex:1;min-width:100px;font-size:11px}
+.lt-info-l{color:var(--dim)}
+.lt-info-v{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--teal)}
+.lt-status{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);text-align:center;padding:4px 0;letter-spacing:1px}
+.lt-empty{color:var(--dim);font-size:11px;text-align:center;padding:16px 0;letter-spacing:1px}
+.lt-marker-label{font-family:'Orbitron',monospace;font-size:7px;color:var(--amber);background:rgba(11,16,24,.85);padding:1px 4px;border:1px solid rgba(255,179,0,.25);white-space:nowrap;letter-spacing:1px;position:absolute;top:-18px;left:50%;transform:translateX(-50%)}
+/* Train Route Search */
+.tr-section{padding:10px 14px}
+.tr-input-row{display:flex;gap:6px;margin-bottom:10px}
+.tr-input-row input{flex:1;background:#0d1520;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;padding:8px 10px;outline:none;transition:border-color .2s}
+.tr-input-row input:focus{border-color:var(--teal)}
+.tr-input-row input::placeholder{color:var(--dim)}
+.tr-input-row button{background:linear-gradient(135deg,var(--teal-dim),var(--teal));border:none;color:#000;font-family:'Orbitron',monospace;font-size:8px;font-weight:700;letter-spacing:1px;padding:8px 12px;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.tr-input-row button:hover{opacity:.85}
+.tr-input-row button:disabled{opacity:.35;cursor:not-allowed}
+.tr-card{background:rgba(26,37,53,.5);border:1px solid var(--border);padding:10px 12px;margin-bottom:6px;position:relative;transition:border-color .2s}
+.tr-card:hover{border-color:rgba(0,229,204,.3)}
+.tr-card-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tr-card-line{width:20px;height:4px;border-radius:2px;flex-shrink:0}
+.tr-card-num{font-family:'Orbitron',monospace;font-size:10px;color:var(--teal);letter-spacing:2px}
+.tr-card-name{font-size:12px;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.tr-card-rm{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer;padding:2px 4px;line-height:1;transition:color .2s}
+.tr-card-rm:hover{color:var(--red)}
+.tr-card-info{display:flex;flex-wrap:wrap;gap:4px 10px}
+.tr-card-toggle{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.tr-card-toggle .ll{font-size:11px}
+.tr-status{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);text-align:center;padding:4px 0;letter-spacing:1px}
+.tr-progress{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin:6px 0}
+.tr-progress-bar{height:100%;background:linear-gradient(90deg,var(--teal),var(--green));border-radius:2px;transition:width .3s;width:0}
+.tr-empty{color:var(--dim);font-size:11px;text-align:center;padding:16px 0;letter-spacing:1px}
+.stbar{padding:8px 14px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);background:rgba(6,10,16,.9);display:flex;align-items:center;gap:8px;flex-shrink:0;min-height:34px;margin-top:auto}
+.sd{width:6px;height:6px;border-radius:50%;background:var(--dim);flex-shrink:0}
+.sd.L{background:var(--amber);animation:bl .7s infinite}
+.sd.ok{background:var(--green)}
+.sd.er{background:var(--red)}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.2}}
+#map{flex:1;background:#060a10}
+.leaflet-container{background:#060a10!important}
+.leaflet-control-zoom a{background:var(--panel)!important;color:var(--teal)!important;border-color:var(--border)!important}
+.leaflet-control-attribution{background:rgba(6,10,16,.85)!important;color:var(--dim)!important;font-size:9px!important}
+.leaflet-tooltip.dtt{background:#0b1018;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:12px;padding:4px 8px;border-radius:0;box-shadow:none}
+.leaflet-tooltip.dtt::before{display:none}
+#ov{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:18px}
+.ovl{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;color:var(--teal);text-shadow:0 0 28px rgba(0,229,204,.5);letter-spacing:6px}
+.ovb{width:260px;height:2px;background:var(--border);overflow:hidden}
+.ovf{height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal));width:0%;transition:width .25s ease}
+.ovt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:2px}
+/* Journey Simulation */
+.jp{border-top:1px solid var(--border)}
+.jp .sec-body.open{max-height:500px;overflow-y:auto}
+.jp .sec-body.open::-webkit-scrollbar{width:3px}
+.jp .sec-body.open::-webkit-scrollbar-thumb{background:var(--border)}
+.jbadge{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--amber);background:rgba(255,179,0,.08);padding:1px 6px;border:1px solid rgba(255,179,0,.2)}
+.jctl{padding:10px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jbtn{background:linear-gradient(135deg,var(--teal-dim),var(--teal));border:none;color:#000;font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:1px;padding:7px 14px;cursor:pointer;transition:all .2s}
+.jbtn:hover{opacity:.85}
+.jbtn-s{background:rgba(26,37,53,.6);color:var(--text);border:1px solid var(--border);padding:7px 10px}
+.jbtn-s:hover{border-color:var(--teal-dim);color:var(--teal)}
+.jscrub-row{padding:4px 14px 10px;position:relative}
+.jprog-wrap{width:100%;height:18px;background:var(--border);border-radius:9px;overflow:visible;cursor:pointer;position:relative;transition:height .2s,box-shadow .2s}
+.jprog-wrap:hover{height:22px;box-shadow:0 0 12px rgba(0,229,204,.15)}
+.jprog-wrap:active,.jprog-wrap.scrubbing{box-shadow:0 0 16px rgba(0,229,204,.25)}
+.jprog-track{position:absolute;top:50%;left:4px;right:4px;height:6px;transform:translateY(-50%);background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.jprog-wrap:hover .jprog-track{height:8px}
+.jprog{height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal));width:0%;transition:width .05s linear;border-radius:3px;position:relative}
+.jprog-thumb{position:absolute;right:-9px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:var(--teal);border:2px solid #fff;box-shadow:0 0 10px var(--teal),0 2px 6px rgba(0,0,0,.4);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.jprog-wrap:hover .jprog-thumb,.jprog-wrap.scrubbing .jprog-thumb{opacity:1}
+.jprog-wrap:active .jprog-thumb,.jprog-wrap.scrubbing .jprog-thumb{transform:translateY(-50%) scale(1.15)}
+.jprog-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(10,15,25,.95);color:var(--teal);font-family:'JetBrains Mono',monospace;font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--border);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:10}
+.jprog-wrap:hover .jprog-tooltip,.jprog-wrap.scrubbing .jprog-tooltip{opacity:1}
+.jscrub-time{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);padding:4px 4px 0}
+.jevt-toggle{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;border-top:1px solid var(--border);transition:background .15s}
+.jevt-toggle:hover{background:rgba(0,229,204,.04)}
+.jevt-toggle .tog{flex-shrink:0}
+.jevt-toggle-label{font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.5px}
+.jlog.collapsed{display:none}
+.jstats{padding:6px 14px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.js-row{display:flex;justify-content:space-between;flex:1;min-width:110px;font-size:12px}
+.js-l{color:var(--dim)}
+.js-v{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal)}
+.jlog{max-height:200px;overflow-y:auto;padding:4px 0}
+.jlog::-webkit-scrollbar{width:3px}
+.jlog::-webkit-scrollbar-thumb{background:var(--border)}
+.je{display:flex;align-items:flex-start;gap:8px;padding:5px 14px;cursor:pointer;border-left:2px solid transparent;transition:all .15s}
+.je:hover{background:rgba(0,229,204,.04)}
+.je-active{background:rgba(0,229,204,.08)!important;border-left-color:var(--teal)}
+
+.jxo-list { max-height: 150px; overflow-y: auto; padding: 4px 14px; border-top: 1px solid var(--border); font-size: 11px; }
+.jxo-list.collapsed { display: none; }
+.jxo-list::-webkit-scrollbar { width: 3px; }
+.jxo-list::-webkit-scrollbar-thumb { background: var(--border); }
+.jxo-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.jxo-item-left { display: flex; align-items: center; gap: 6px; }
+.jxo-marker { width: 8px; height: 8px; border-radius: 50%; }
+.jxo-xing .jxo-marker { background: #e74c3c; box-shadow: 0 0 4px #e74c3c; }
+.jxo-overtake .jxo-marker { background: #9b59b6; box-shadow: 0 0 4px #9b59b6; }
+.jxo-name { color: var(--text); font-weight: 500; }
+.jxo-no { color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+.jxo-btn { background: rgba(0,229,204,0.1); color: var(--teal); border: 1px solid var(--teal-dim); border-radius: 3px; padding: 2px 6px; font-size: 9px; cursor: pointer; transition: all 0.2s; }
+.jxo-btn:hover { background: var(--teal); color: #000; }
+.jxo-btn.active { background: var(--teal); color: #000; }
+.jxo-btn.loading { opacity: 0.5; pointer-events: none; }
+.xo-marker-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: bold; background: rgba(0,0,0,0.7); border: 1px solid; border-radius: 3px; padding: 1px 3px; color: #fff; white-space: nowrap; margin-left: 10px; margin-top: -6px; pointer-events: none; }
+.je-passed{opacity:.45}
+.je-ico{font-size:12px;flex-shrink:0;margin-top:2px}
+.je-body{flex:1;min-width:0}
+.je-txt{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.je-sub{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim)}
+.je-km{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);flex-shrink:0;margin-top:3px}
+.train-marker{background:none!important;border:none!important}
+.train-dot-wrap{position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+.train-dot{width:8px;height:8px;border-radius:50%;background:#2ed573;box-shadow:0 0 6px 2px rgba(46,213,115,.8),0 0 14px 4px rgba(46,213,115,.4);z-index:3;position:relative}
+.train-ring{position:absolute;top:50%;left:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:1.5px solid rgba(46,213,115,.7);animation:pulse-ring 2s cubic-bezier(0,.4,.6,1) infinite;opacity:0;z-index:1}
+.train-ring:nth-child(2){animation-delay:0s}
+.train-ring:nth-child(3){animation-delay:.65s}
+.train-ring:nth-child(4){animation-delay:1.3s}
+@keyframes pulse-ring{0%{width:8px;height:8px;margin:-4px 0 0 -4px;opacity:.85;border-color:rgba(46,213,115,.7)}70%{opacity:.15}100%{width:44px;height:44px;margin:-22px 0 0 -22px;opacity:0;border-color:rgba(46,213,115,0)}}
+@keyframes pulse-arrive{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+/* Platform selector */
+.pf-sel{padding:4px 14px}
+.pf-dd{width:100%;background:#0d1520;border:1px solid var(--border);color:var(--teal);font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 8px;outline:none;cursor:pointer;transition:border-color .2s;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300e5cc'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.pf-dd:focus{border-color:var(--teal)}
+.pf-dd option{background:#0d1520;color:var(--text)}
+/* Via stops */
+.via-wrap{padding:4px 14px;display:flex;flex-direction:column;gap:6px}
+.via-row{display:flex;gap:6px;align-items:center;transition:all .15s;border:1px solid transparent;padding:4px;border-radius:4px}
+.via-row.dragging{opacity:.4;border:1px dashed var(--teal-dim)}
+.via-row.drag-over{border:1px solid var(--teal);background:rgba(0,229,204,.04)}
+.via-row .si{padding:7px 8px 7px 28px;font-size:13px}
+.via-row .ii{font-size:10px}
+.via-drag{cursor:grab;color:var(--dim);font-size:14px;padding:0 2px;user-select:none;flex-shrink:0;transition:color .2s}
+.via-drag:hover{color:var(--teal)}
+.via-drag:active{cursor:grabbing}
+.via-rm{background:none;border:1px solid var(--border);color:var(--dim);width:24px;height:30px;cursor:pointer;font-size:12px;flex-shrink:0;transition:all .2s}
+.via-rm:hover{border-color:var(--red);color:var(--red)}
+.btn-add-via{background:none;border:1px dashed var(--border);color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:10px;padding:6px;cursor:pointer;width:100%;transition:all .2s;letter-spacing:1px}
+.btn-add-via:hover{border-color:var(--teal-dim);color:var(--teal)}
+/* Alt routes */
+.alt-wrap{padding:8px 14px;display:flex;flex-direction:column;gap:4px}
+.alt-btn{background:rgba(26,37,53,.4);border:1px solid var(--border);color:var(--text);font-size:11px;padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s}
+.alt-btn:hover{border-color:var(--teal-dim);color:var(--teal)}
+.alt-btn.active{border-color:var(--teal);background:rgba(0,229,204,.08);color:var(--teal)}
+.alt-tag{font-family:'JetBrains Mono',monospace;font-size:9px;padding:1px 5px;border-radius:2px}
+.alt-tag.shortest{background:rgba(46,213,115,.15);color:var(--green)}
+.alt-tag.alt{background:rgba(255,179,0,.1);color:var(--amber)}
+/* Siding lookup */
+.sd-lookup{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.sd-lookup .si{padding:7px 8px 7px 10px;font-size:13px}
+.sd-info{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);padding:4px 0}
+/* Decision Box */
+@keyframes pulse-red { 0% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0.4; transform: scale(1); } }
+/* Live Delay Feed */
+.live-delay-feed { position: absolute; top: 220px; right: 15px; width: 240px; background: rgba(13,21,32,0.9); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 4px; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.5); overflow: hidden; border-left: 2px solid var(--teal); }
+.live-feed-log { max-height: 250px; overflow-y: auto; padding: 0; }
+.feed-entry { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; background: rgba(255,255,255,0.02); }
+.feed-time { color: var(--dim); font-family: 'JetBrains Mono', monospace; font-size: 8px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.feed-msg { color: var(--text); line-height: 1.4; font-weight: 500; }
+.feed-delay { font-weight: bold; margin-left: 4px; }
+.feed-delay.late { color: var(--red); }
+.feed-delay.ontime { color: var(--green); }
+.live-feed-log::-webkit-scrollbar { width: 2px; }
+.live-feed-log::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* Right Sidebar Panels */
+.priority-panel { border-bottom: 1px solid var(--border); overflow: hidden; border-top: 2px solid var(--amber); }
+.priority-status-dot { width: 6px; height: 6px; background: var(--amber); border-radius: 50%; animation: pulse-amber 1.5s infinite; }
+@keyframes pulse-amber { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+.priority-main-info { padding: 12px; background: rgba(255,179,0,0.05); }
+.p-score-wrap { text-align: center; }
+.p-score-label { font-size: 8px; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; color: var(--dim); margin-bottom: 4px; }
+.p-score-val { font-size: 24px; font-family: 'Orbitron', sans-serif; font-weight: 900; color: var(--amber); line-height: 1; }
+.p-score-tier { font-size: 9px; font-family: 'JetBrains Mono', monospace; color: var(--teal); margin-top: 4px; letter-spacing: 0.5px; }
+.p-feed-header { padding: 8px 12px; font-size: 8px; font-family: 'Orbitron', sans-serif; letter-spacing: 1.5px; color: var(--dim); background: rgba(0,0,0,0.2); }
+.priority-log { max-height: 200px; overflow-y: auto; padding: 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.priority-log::-webkit-scrollbar { width: 2px; }
+.priority-log::-webkit-scrollbar-thumb { background: var(--border); }
+.p-entry { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; }
+.p-time { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--dim); margin-bottom: 4px; display: flex; justify-content: space-between; }
+.p-msg { color: var(--text); line-height: 1.4; font-weight: 500; }
+.p-vs { display: inline-block; padding: 1px 4px; background: rgba(0,229,204,0.1); color: var(--teal); font-size: 9px; font-weight: bold; margin: 0 4px; border-radius: 2px; border: 1px solid rgba(0,229,204,0.2); }
+.p-action-area { padding: 8px; background: rgba(0,0,0,0.3); }
+.p-btn { width: 100%; padding: 8px; background: var(--teal); color: #000; border: none; border-radius: 2px; font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: bold; cursor: pointer; letter-spacing: 1px; transition: 0.2s; }
+.p-btn:hover { background: #00ffeb; box-shadow: 0 0 10px rgba(0,229,204,0.3); }
+.p-btn.loading { opacity: 0.6; pointer-events: none; }
+
+/* Decision Log */
+.decision-log { max-height: 200px; overflow-y: auto; background: rgba(255,71,87,0.05); border-top: 1px solid var(--border); }
+.dec-entry { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 11px; color: var(--text); line-height: 1.3; }
+.dec-entry.wait { border-left: 2px solid var(--amber); }
+.dec-entry.pass { border-left: 2px solid var(--green); }
+.dec-time { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--dim); margin-bottom: 2px; }
+
+/* Solver Decision Box */
+.solver-decisions { border-top: 2px solid var(--teal); background: rgba(0,229,204,0.03); }
+.solver-header { padding: 8px 12px; font-size: 8px; font-family: 'Orbitron', sans-serif; letter-spacing: 1.5px; color: var(--teal); background: rgba(0,229,204,0.08); display: flex; justify-content: space-between; align-items: center; }
+.solver-header .solver-badge { font-size: 7px; background: var(--teal); color: #000; padding: 1px 6px; border-radius: 2px; font-weight: 900; letter-spacing: 0.5px; }
+.solver-list { max-height: 250px; overflow-y: auto; padding: 0; }
+.solver-list::-webkit-scrollbar { width: 2px; }
+.solver-list::-webkit-scrollbar-thumb { background: var(--teal); }
+.solver-card { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); transition: background 0.2s; }
+.solver-card:hover { background: rgba(0,229,204,0.05); }
+.solver-card.give-pass { border-left: 3px solid var(--green); }
+.solver-card.must-yield { border-left: 3px solid var(--red); }
+.solver-card.equal { border-left: 3px solid var(--amber); }
+.solver-directive { font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.4; margin-bottom: 4px; }
+.solver-directive b { color: var(--teal); }
+.solver-meta { display: flex; justify-content: space-between; align-items: center; font-size: 8px; font-family: 'JetBrains Mono', monospace; color: var(--dim); }
+.solver-action { display: inline-block; padding: 1px 6px; border-radius: 2px; font-size: 8px; font-weight: 900; font-family: 'Orbitron', sans-serif; letter-spacing: 0.5px; }
+.solver-action.pass { background: rgba(46,213,115,0.15); color: var(--green); border: 1px solid rgba(46,213,115,0.3); }
+.solver-action.yield { background: rgba(255,71,87,0.15); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+.solver-action.hold { background: rgba(255,179,0,0.15); color: var(--amber); border: 1px solid rgba(255,179,0,0.3); }
+.solver-siding { font-size: 9px; color: var(--amber); margin-top: 4px; padding: 4px 8px; background: rgba(255,179,0,0.06); border: 1px solid rgba(255,179,0,0.15); border-radius: 2px; }
+.solver-siding b { color: var(--text); }
+.solver-empty { padding: 20px; text-align: center; color: var(--dim); font-size: 10px; }
+.solver-summary { padding: 8px 12px; background: rgba(0,0,0,0.3); font-size: 9px; font-family: 'JetBrains Mono', monospace; color: var(--dim); display: flex; justify-content: space-between; }
+.solver-summary .s-val { color: var(--teal); font-weight: bold; }
+
+/* Find siding */
+.sf-section{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.sf-section .iw{flex:1}
+.sf-row{display:flex;gap:6px;align-items:center}
+.sf-result{padding:6px 8px;background:rgba(255,179,0,.06);border:1px solid rgba(255,179,0,.15);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text);max-height:200px;overflow-y:auto}
+.sf-result .sf-item{padding:4px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:color .15s}
+.sf-result .sf-item:hover{color:var(--teal)}
+.sf-result .sf-item:last-child{border:none}
+.sf-km{color:var(--amber);float:right;font-weight:bold}
+.sf-type{font-size:8px;color:var(--dim);text-transform:uppercase}
+/* Route-only stations layer */
+.lr .ll-dim{color:var(--dim);font-size:10px}
+/* Collapsible sidebar sections */
+.sec-head{padding:10px 16px 8px;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:3px;color:var(--dim);border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;transition:all .2s}
+.sec-head:hover{background:rgba(0,229,204,.03);color:var(--teal)}
+.sec-head .sec-arrow{font-size:10px;transition:transform .25s ease;color:var(--dim)}
+.sec-head.open .sec-arrow{transform:rotate(90deg)}
+.sec-body{display:none;}
+.sec-body.open{display:block;}
+.sec-badge{font-family:'JetBrains Mono',monospace;font-size:8px;padding:1px 6px;border-radius:3px;background:rgba(0,229,204,.08);color:var(--teal);border:1px solid rgba(0,229,204,.15);margin-left:8px}
+.sec-badge.amber{background:rgba(255,179,0,.08);color:var(--amber);border-color:rgba(255,179,0,.15)}
+.sec-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0}
+/* Top Nav Menus */
+.top-nav { display: flex; gap: 15px; margin-left: 20px; align-items: center; }
+.nav-item { font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--dim); cursor: pointer; padding: 6px 12px; transition: all 0.2s; border-bottom: 2px solid transparent; text-transform: uppercase; }
+.nav-item:hover { color: var(--teal); }
+.nav-item.active { color: var(--teal); border-bottom-color: var(--teal); }
+</style>
+</head>
+<body>
+<div id="ov">
+  <div class="ovl">RAIL<span style="color:var(--amber)">TRACK</span></div>
+  <div class="ovb"><div class="ovf" id="ovf"></div></div>
+  <div class="ovt" id="ovt">LOADING GRAPH...</div>
+</div>
+<header>
+  <div class="logo">RAIL<span>TRACK</span></div>
+  <div class="badge">OSM · DIJKSTRA</div>
+  <div class="top-nav">
+    <div class="nav-item active" onclick="switchMenu('main')">MAIN MENU</div>
+    <div class="nav-item" onclick="switchMenu('sim')">SIMULATION</div>
+  </div>
+  <div class="hr">
+    <div class="hp">STATIONS <b id="h-sta">—</b></div>
+    <div class="hp" id="h-route">ROUTE <b id="h-dist">—</b></div>
+  </div>
+</header>
+<div class="main">
+  <div class="sb" id="sb-left">
+    <div id="menu-main">
+    <!-- ═══ ROUTE PLANNER ═══ -->
+    <div class="sec-head open">Route Planner</div>
+    <div class="sec-body open">
+      <div class="ig">
+        <div>
+          <div class="il">▲ FROM STATION</div>
+          <div class="iw">
+            <span class="ii" style="color:var(--green)">●</span>
+            <input id="if" class="si" placeholder="Name or code e.g. PNBE…" autocomplete="off">
+            <div class="ac" id="af"></div>
+          </div>
+        </div>
+        <div>
+          <div class="il">▼ TO STATION</div>
+          <div class="iw">
+            <span class="ii" style="color:var(--red)">●</span>
+            <input id="it" class="si" placeholder="Name or code e.g. LKO…" autocomplete="off">
+            <div class="ac" id="at"></div>
+          </div>
+        </div>
+        <div id="via-container"></div>
+        <button class="btn-add-via" onclick="addViaStop()">+ ADD VIA STOP</button>
+        <button class="btn-go" id="bgo" disabled onclick="doRoute()">⟶ &nbsp;FIND SHORTEST ROUTE</button>
+        <button class="btn-go" id="balt" disabled onclick="doAltRoutes()" style="background:linear-gradient(135deg,#e67e22,#f39c12);font-size:10px;padding:9px">⇋ &nbsp;FIND ALTERNATE ROUTES</button>
+        <button class="btn-cl" onclick="doClear()">✕  Clear</button>
+      </div>
+      <div class="alt-wrap" id="alt-wrap" style="display:none"></div>
+    </div>
+    <div class="sec-divider"></div>
+
+    <!-- ═══ ROUTE DETAILS (only when route computed) ═══ -->
+    <div class="rr" id="rr">
+      <div class="sec-head open" onclick="toggleSection(this)" style="border-bottom:none;padding-bottom:4px">Route Details <span class="sec-badge">ACTIVE</span><span class="sec-arrow">▸</span></div>
+      <div class="sec-body open" style="padding:0 14px 12px">
+        <div class="rs"><span class="rl">From</span><span class="rv" id="rrf">—</span></div>
+        <div class="rs"><span class="rl">To</span><span class="rv" id="rrt">—</span></div>
+        <div class="rs"><span class="rl">Distance</span><span class="rv a" id="rrd">—</span></div>
+        <div class="rs"><span class="rl">Path nodes</span><span class="rv" id="rrn">—</span></div>
+        <div class="tl" id="tl" style="display:none">
+          <div class="tlh">STATIONS ALONG ROUTE</div>
+          <div id="tlb"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Journey Simulation panel moved to Simulation menu -->
+    <div class="sec-divider"></div>
+
+    <!-- ═══ QUICK ROUTES ═══ -->
+    <div class="sec-head" onclick="toggleSection(this)">Quick Routes <span class="sec-badge">PRESETS</span><span class="sec-arrow">▸</span></div>
+    <div class="sec-body">
+      <div class="pres" id="pres"></div>
+    </div>
+    <div class="sec-divider"></div>
+
+    <!-- ═══ SIDING TOOLS ═══ -->
+    <div class="sec-head" onclick="toggleSection(this)">Siding Tools <span class="sec-badge amber">LOOKUP</span><span class="sec-arrow">▸</span></div>
+    <div class="sec-body">
+      <div class="il" style="padding:10px 14px 2px;color:var(--teal);font-size:9px">⊞ SIDING & PLATFORM LOOKUP</div>
+      <div class="sd-lookup">
+        <div class="iw">
+          <input id="sd-inp" class="si" style="padding-left:10px" placeholder="Station code e.g. PNBE…" autocomplete="off">
+          <div class="ac" id="sd-ac"></div>
+        </div>
+        <button class="btn-go" style="font-size:10px;padding:8px" onclick="lookupSidings()">⊞ SHOW SIDINGS & PLATFORMS</button>
+        <div class="sd-info" id="sd-info"></div>
+      </div>
+      <div style="height:1px;background:var(--border);margin:4px 14px"></div>
+      <div class="il" style="padding:6px 14px 2px;color:var(--amber);font-size:9px">⚡ FIND NEAREST SIDING</div>
+      <div class="sf-section">
+        <div class="sf-row">
+          <div class="iw" style="flex:1">
+            <input id="sf-from" class="si" style="padding-left:10px" placeholder="From station…" autocomplete="off">
+            <div class="ac" id="sf-ac-from"></div>
+          </div>
+        </div>
+        <div class="sf-row">
+          <div class="iw" style="flex:1">
+            <input id="sf-to" class="si" style="padding-left:10px" placeholder="To station…" autocomplete="off">
+            <div class="ac" id="sf-ac-to"></div>
+          </div>
+        </div>
+        <button class="btn-go" style="font-size:10px;padding:8px;background:linear-gradient(135deg,#e67e22,#d35400)" onclick="findNearestSiding()">⚡ FIND NEAREST SIDINGS</button>
+        <div class="sf-result" id="sf-result" style="display:none"></div>
+      </div>
+    </div>
+    <div class="sec-divider"></div>
+
+
+
+    <!-- ═══ LIVE TRAINS ═══ -->
+    <div class="sec-head" onclick="toggleSection(this)">Live Trains <span class="sec-badge amber">TRACKER</span><span class="sec-arrow">▸</span></div>
+    <div class="sec-body">
+      <div class="lt-section">
+        <div class="lt-input-row">
+          <input id="lt-num" placeholder="Train no. e.g. 12301" autocomplete="off" onkeydown="if(event.key==='Enter')addLiveTrain()">
+          <button onclick="addLiveTrain()">+ TRACK</button>
+        </div>
+        <div id="lt-list"><div class="lt-empty">No trains tracked yet</div></div>
+        <div class="lt-status" id="lt-status"></div>
+      </div>
+    </div>
+    <div class="sec-divider"></div>
+
+    <!-- ═══ TRAIN ROUTE SEARCH ═══ -->
+    <div class="sec-head" onclick="toggleSection(this)">Train Route <span class="sec-badge">SEARCH</span><span class="sec-arrow">▸</span></div>
+    <div class="sec-body">
+      <div class="tr-section">
+        <div class="tr-input-row">
+          <input id="tr-num" placeholder="Train no. e.g. 12301" autocomplete="off" onkeydown="if(event.key==='Enter')searchTrainRoute()">
+          <button id="tr-btn" onclick="searchTrainRoute()">🔍 FETCH</button>
+        </div>
+        <div class="lr" style="margin-top: 6px; background: rgba(0,0,0,0.2); padding: 5px 10px; border-radius: 4px; font-size: 11px;">
+          <span class="ll">Shorten Route (Skip non-halts)</span>
+          <div class="tog" id="tg-shorten" onclick="togShorten(this)"></div>
+        </div>
+
+        <div id="tr-progress-wrap" style="display:none">
+          <div class="tr-progress"><div class="tr-progress-bar" id="tr-pbar"></div></div>
+          <div class="tr-status" id="tr-pstatus"></div>
+        </div>
+        <div id="tr-list"><div class="tr-empty">Enter a train number to see its original route on the map</div></div>
+        <div class="tr-status" id="tr-status"></div>
+      </div>
+    </div>
+    <div class="sec-divider"></div>
+    </div>
+    <div id="menu-sim" style="display:none">
+      <div class="sec-head open">Timetable Simulation</div>
+      <div class="sec-body open">
+        <div class="tr-section">
+          <div class="tr-input-row">
+            <input id="sim-tr-num" placeholder="Train no. e.g. 12301" autocomplete="off" onblur="fetchTrainDays()" oninput="checkSimulateReady()" onkeydown="if(event.key==='Enter') { const btn=document.getElementById('sim-tr-btn'); if(!btn.disabled) startTimetableSimulation(); }">
+            <button id="sim-tr-btn" onclick="startTimetableSimulation()" disabled style="opacity:0.5;cursor:not-allowed">▶ SIMULATE</button>
+          </div>
+          <div class="row" style="margin-top:10px;justify-content:space-between;align-items:center;">
+            <span class="ll">Shorten Route (Skip non-halts)</span>
+            <div class="tog" id="sim-tg-shorten" onclick="togShorten(this)"></div>
+          </div>
+          <div id="sim-shortcut-info" style="display:none; margin-top: 6px; padding: 6px; background: rgba(243, 156, 18, 0.1); border: 1px dashed #f39c12; border-radius: 4px;">
+            <span style="color:#f39c12;font-weight:700;font-size:11px;">⚡ SHORTCUT DETECTED</span>
+            <div id="sim-shortcut-text" style="color:var(--text);font-size:11px;margin-top:2px;"></div>
+          </div>
+          <div class="tr-input-row" style="margin-top: 6px;">
+            <select id="sim-tr-day" onchange="checkSimulateReady(); if(window.trainRoutes && trainRoutes.has(document.getElementById('sim-tr-num').value)) startTimetableSimulation()" style="width: 100%; padding: 6px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff; border-radius: 4px;">
+              <option value="" selected disabled>Select a day...</option>
+            </select>
+          </div>
+          <div id="sim-progress-wrap" style="display:none; margin-top: 6px;">
+            <div class="tr-progress"><div class="tr-progress-bar" id="sim-pbar"></div></div>
+            <div class="tr-status" id="sim-pstatus"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sec-divider"></div>
+      <div class="sec-head open">Live Delay Management</div>
+      <div class="sec-body open">
+        <div class="tr-section">
+          <div class="tr-input-row">
+            <input id="live-delay-num" placeholder="Train no. e.g. 12301" autocomplete="off" onkeydown="if(event.key==='Enter') startLiveDelayMgmt()">
+            <button id="live-delay-btn" onclick="startLiveDelayMgmt()">⚙️ MANAGE</button>
+          </div>
+          <div class="tr-input-row" style="margin-top: 6px;">
+            <input type="date" id="live-delay-date" style="width: 100%; padding: 6px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff; border-radius: 4px; cursor: pointer;" onclick="this.showPicker()">
+            <script>
+              (function() {
+                const input = document.getElementById('live-delay-date');
+                const today = new Date();
+                const y = today.getFullYear();
+                const m = String(today.getMonth() + 1).padStart(2, '0');
+                const d = String(today.getDate()).padStart(2, '0');
+                input.value = `${y}-${m}-${d}`;
+              })();
+            </script>
+          </div>
+          <div class="row" style="margin-top:10px;justify-content:space-between;align-items:center;">
+            <span class="ll">Shorten Route (Skip non-halts)</span>
+            <div class="tog" id="live-tg-shorten" onclick="togShorten(this)"></div>
+          </div>
+          <div id="live-shortcut-info" style="display:none; margin-top: 6px; padding: 6px; background: rgba(243, 156, 18, 0.1); border: 1px dashed #f39c12; border-radius: 4px;">
+            <span style="color:#f39c12;font-weight:700;font-size:11px;">⚡ SHORTCUT DETECTED</span>
+            <div id="live-shortcut-text" style="color:var(--text);font-size:11px;margin-top:2px;"></div>
+          </div>
+          <div id="live-delay-progress-wrap" style="display:none; margin-top: 6px;">
+            <div class="tr-progress"><div class="tr-progress-bar" id="live-delay-pbar"></div></div>
+            <div class="tr-status" id="live-delay-pstatus"></div>
+          </div>
+          <div id="live-delay-info" style="display:none; margin-top: 10px; font-size: 11px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
+          </div>
+        </div>
+      </div>
+      <!-- Journey Simulation panel gets inserted here by JS -->
+      <div id="jp-slot"></div>
+    </div>
+
+    <div class="stbar">
+      <div class="sd L" id="sdd"></div>
+      <span id="sdt">Loading graph...</span>
+    </div>
+  </div>
+  <div id="map"></div>
+
+  <!-- ═══ RIGHT SIDEBAR (Tactical & Sim) ═══ -->
+  <div class="sb-right" id="sb-right">
+    <!-- Map Layers -->
+    <div class="map-layers-panel">
+      <div class="sec-head open" onclick="toggleSection(this)">Map Layers <span class="sec-arrow">▸</span></div>
+      <div class="sec-body open">
+        <div class="ly">
+          <div class="lr"><span class="ll">Track Network</span><div class="tog" id="tg-tr" onclick="togL('tr',this)"></div></div>
+          <div class="lr"><span class="ll">Stations <span class="ll-dim">(all)</span></span><div class="tog" id="tg-st" onclick="togL('st',this)"></div></div>
+          <div class="lr"><span class="ll">Platform Dots</span><div class="tog" id="tg-pf" onclick="togL('pf',this)"></div></div>
+          <div class="lr"><span class="ll">Route Stations Only</span><div class="tog" id="tg-rso" onclick="togRouteStations(this)"></div></div>
+          <div class="lr"><span class="ll">Route</span><div class="tog on" id="tg-rt" onclick="togL('rt',this)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solver Decisions Box -->
+    <div id="solver-decisions-box" class="priority-panel" style="border-top-color: var(--teal);">
+      <div class="sec-head open" onclick="toggleSection(this)">
+        <span>⚡ SOLVER DECISIONS</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="solver-badge" id="solver-count" style="font-size:8px; padding:2px 4px; border-radius:2px; background:rgba(0,229,204,0.1); color:var(--teal);">0 ORDERS</span>
+          <span class="sec-arrow">▸</span>
+        </div>
+      </div>
+      <div class="sec-body open">
+        <div id="solver-list" class="solver-list">
+          <div class="solver-empty">Enable SOLVE DELAY to generate tactical orders</div>
+        </div>
+        <div id="solver-summary" class="solver-summary" style="display:none">
+          <span>PASS: <span class="s-val" id="solver-pass-count">0</span></span>
+          <span>YIELD: <span class="s-val" id="solver-yield-count">0</span></span>
+          <span>HOLD: <span class="s-val" id="solver-hold-count">0</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Priority Engine -->
+    <div id="priority-panel" class="priority-panel">
+      <div class="sec-head open" onclick="toggleSection(this)">
+        <span>PRIORITY ENGINE</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="priority-status-dot" id="p-status-dot"></div>
+          <span class="sec-arrow">▸</span>
+        </div>
+      </div>
+      <div class="sec-body open">
+        <div class="priority-main-info" id="p-main-info">
+          <div class="p-score-wrap">
+            <div class="p-score-label">CURRENT PRIORITY</div>
+            <div class="p-score-val" id="p-main-score">--</div>
+            <div class="p-score-tier" id="p-main-tier">P- UNKNOWN</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Traffic & Crossings -->
+    <div id="traffic-crossings-panel" class="priority-panel">
+      <div class="sec-head open" onclick="toggleSection(this)">
+        <span>TRAFFIC & CROSSINGS</span>
+        <span class="sec-arrow">▸</span>
+      </div>
+      <div class="sec-body open">
+        <div id="priority-log" class="priority-log">
+          <div style="padding:15px; color:var(--dim); font-size:10px; text-align:center;">SCANNING TRACKS...</div>
+        </div>
+        <div class="p-action-area">
+          <button id="p-sync-all" class="p-btn" onclick="syncAllXoPriorities()">SYNC ALL PRIORITIES</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="journey_sim.js"></script>
+<script>
+// RAILTRACK v3 — two fixes: (1) adj keys parsed as int, (2) tracks via tile layer not JS rendering
+let ADJ=null,NODES=null,STATIONS=null,stIdx=[];
+let map,lTracks,lSta,lRoute,lRSO=null,lPlatforms=null,mA=null,mB=null,stFrom=null,stTo=null;
+let lastRoutePath=null; // store for route-only station filter
+const $=id=>document.getElementById(id);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const prog=(p,t)=>{$('ovf').style.width=p+'%';$('ovt').textContent=t;};
+function setSt(c,t){$('sdd').className='sd '+c;$('sdt').textContent=t;}
+function switchMenu(m) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+  $('menu-main').style.display = m === 'main' ? 'block' : 'none';
+  $('menu-sim').style.display = m === 'sim' ? 'block' : 'none';
+}
+function hav(a,b,c,d){
+  const R=6371,e=(c-a)*Math.PI/180,f=(d-b)*Math.PI/180;
+  const g=Math.sin(e/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(f/2)**2;
+  return R*2*Math.atan2(Math.sqrt(g),Math.sqrt(1-g));
+}
+
+function initMap(){
+  map=L.map('map',{center:[22.5,82],zoom:5});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    {attribution:'© OpenStreetMap © CartoDB',maxZoom:19,subdomains:'abcd'}).addTo(map);
+  lTracks=L.layerGroup();
+  lSta=L.layerGroup();
+  lPlatforms=L.layerGroup(); // platform dots layer
+  lRoute=L.layerGroup().addTo(map);
+  lRSO=L.layerGroup(); // route-stations-only (initially off)
+}
+
+async function loadGraph(){
+  prog(5,'FETCHING ENRICHED GRAPH...');setSt('L','Fetching rail_graph_enriched.json...');
+  let raw;
+  try{
+    const r=await fetch('rail_graph_enriched.json');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    prog(20,'PARSING JSON... (~75MB — takes ~15s)');
+    raw=await r.json();
+  }catch(e){
+    setSt('er','Cannot load — run: python3 -m http.server 8080 in Tracks folder');
+    $('ovt').textContent='ERROR: '+e.message;
+    return;
+  }
+  prog(40,'BUILDING ADJ TABLE...');await tick();
+  NODES=raw.nodes;
+  STATIONS=raw.stations;
+  ADJ=new Array(NODES.length).fill(null).map(()=>[]);
+  for(const[k,v] of Object.entries(raw.adj)){
+    ADJ[parseInt(k,10)]=v;
+  }
+  // Load switch node set
+  prog(55,'LOADING SWITCHES...');await tick();
+  if(raw.switches){
+    SWITCHES=new Set(raw.switches);
+    console.log('Switches loaded:',SWITCHES.size);
+  }
+  raw=null;
+  prog(65,'LOADING TRACK TILES...');await tick();
+  L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
+    {attribution:'© OpenRailwayMap',maxZoom:19,subdomains:'abc',opacity:0.65}).addTo(lTracks);
+  prog(78,'PLOTTING STATIONS...');await tick();
+  let pfCount=0;
+  for(const s of STATIONS){
+    const pfn=s.platformNodes?s.platformNodes.length:0;
+    const pInfo=pfn?`<br><span style="color:#f39c12;font-size:9px;font-family:monospace">${pfn} platforms</span>`:(s.platforms?`<br><span style="color:#f39c12;font-size:9px;font-family:monospace">${s.platforms} platforms</span>`:'');
+    L.circleMarker([s.lat,s.lng],{
+      radius:2.5,fillColor:'#ffb300',color:'rgba(255,179,0,.2)',weight:1,fillOpacity:0.75
+    }).bindTooltip(
+      `<b>${s.name}</b>${s.code?`<br><span style="color:#00e5cc;font-size:10px;font-family:monospace">${s.code}</span>`:''}${pInfo}`,
+      {className:'dtt',direction:'top'}
+    ).addTo(lSta);
+    // Add platform dots to the dedicated platform layer
+    if(s.platformNodes&&s.platformNodes.length>0){
+      for(const pf of s.platformNodes){
+        L.circleMarker([pf.lat,pf.lng],{
+          radius:2.8,fillColor:'#2ed573',color:'rgba(46,213,115,.3)',weight:1,fillOpacity:0.85
+        }).bindTooltip(
+          `<b>${s.name}</b>${s.code?' <span style="color:#00e5cc">'+s.code+'</span>':''}<br><span style="color:#2ed573">Platform ${pf.ref}</span>`,
+          {className:'dtt',direction:'top'}
+        ).addTo(lPlatforms);
+        pfCount++;
+      }
+    }
+  }
+  prog(92,'BUILDING SEARCH INDEX...');await tick();
+  stIdx=[...STATIONS].sort((a,b)=>a.name.localeCompare(b.name));
+  setupAC();buildPresets();setupSidingLookup();setupSidingFinder();
+  $('h-sta').textContent=STATIONS.length.toLocaleString();
+  prog(100,'READY');
+  const swTxt=SWITCHES?` · ${SWITCHES.size.toLocaleString()} switches`:'';
+  const pfTxt=pfCount>0?` · ${pfCount.toLocaleString()} platforms`:'';
+  setSt('ok',NODES.length.toLocaleString()+' nodes · '+STATIONS.length.toLocaleString()+' stations'+pfTxt+swTxt+' · Dijkstra ready');
+  await tick();
+  $('ov').style.display='none';
+}
+
+function srch(q){
+  q=q.trim().toLowerCase();if(q.length<2)return[];
+  const matches=stIdx.filter(s=>s.name.toLowerCase().includes(q)||(s.code&&s.code.toLowerCase().includes(q)));
+  // Sort: exact code match first, then code-starts-with, then name-starts-with, then rest
+  matches.sort((a,b)=>{
+    const ac=a.code?a.code.toLowerCase():'';
+    const bc=b.code?b.code.toLowerCase():'';
+    const an=a.name.toLowerCase();
+    const bn=b.name.toLowerCase();
+    // Exact code match
+    const aExact=ac===q?0:1;
+    const bExact=bc===q?0:1;
+    if(aExact!==bExact)return aExact-bExact;
+    // Code starts with query
+    const aCodeS=ac.startsWith(q)?0:1;
+    const bCodeS=bc.startsWith(q)?0:1;
+    if(aCodeS!==bCodeS)return aCodeS-bCodeS;
+    // Name starts with query
+    const aNameS=an.startsWith(q)?0:1;
+    const bNameS=bn.startsWith(q)?0:1;
+    if(aNameS!==bNameS)return aNameS-bNameS;
+    return an.localeCompare(bn);
+  });
+  return matches.slice(0,10);
+}
+function hl(s,q){
+  const i=s.toLowerCase().indexOf(q.toLowerCase());
+  if(i<0)return s;
+  return s.slice(0,i)+`<b style="color:#00e5cc">${s.slice(i,i+q.length)}</b>`+s.slice(i+q.length);
+}
+function closeAC(id){$(id).classList.remove('open');}
+function chk(){
+  const ok=!!(stFrom&&stTo);
+  $('bgo').disabled=!ok;
+  $('balt').disabled=!ok;
+  if(typeof buildPlatformSelectors==='function') buildPlatformSelectors();
+}
+
+// ── VIA STOPS (draggable, Google Maps style) ──
+let viaStops=[]; // [{id, station, platform, elId}]
+let viaCount=0;
+let dragSrcEl=null;
+
+function addViaStop(){
+  viaCount++;
+  const id='via-'+viaCount;
+  const div=document.createElement('div');
+  div.className='via-row';
+  div.id='vr-'+viaCount;
+  div.draggable=true;
+  div.dataset.viaId=String(viaCount);
+  div.innerHTML=`<span class="via-drag" title="Drag to reorder">⠿</span><div class="iw" style="flex:1"><span class="ii" style="color:var(--amber)">◆</span><input id="${id}" class="si" placeholder="Via stop…" autocomplete="off"><div class="ac" id="ac-${id}"></div></div><button class="via-rm" onclick="removeVia(${viaCount})">✕</button>`;
+  $('via-container').appendChild(div);
+  
+  // Drag events
+  div.addEventListener('dragstart',viaDragStart);
+  div.addEventListener('dragover',viaDragOver);
+  div.addEventListener('dragenter',viaDragEnter);
+  div.addEventListener('dragleave',viaDragLeave);
+  div.addEventListener('drop',viaDrop);
+  div.addEventListener('dragend',viaDragEnd);
+  
+  // Autocomplete
+  const vidx=viaCount;
+  viaStops.push({id:vidx,station:null,platform:null,elId:'vr-'+viaCount});
+  bindAC(id,'ac-'+id,s=>{
+    const vs=viaStops.find(x=>x.id===vidx);
+    if(vs) vs.station=s;
+    $(id).value=s.name;
+    closeAC('ac-'+id);
+    const oldPf=document.getElementById('pf-via-'+vidx);
+    if(oldPf) oldPf.remove();
+    if(s.platformNodes&&s.platformNodes.length>0){
+      const sel=document.createElement('select');
+      sel.id='pf-via-'+vidx;
+      sel.className='pf-dd';
+      sel.style.marginTop='4px';
+      sel.innerHTML=`<option value="">Auto</option>${s.platformNodes.map(p=>`<option value="${p.ref}">Pf ${p.ref}</option>`).join('')}`;
+      sel.onchange=()=>{
+        const v=viaStops.find(x=>x.id===vidx);
+        if(v) v.platform=s.platformNodes.find(p=>p.ref===sel.value)||null;
+      };
+      div.querySelector('.iw').appendChild(sel);
+    }
+  });
+  updateViaNumbers();
+}
+
+function removeVia(id){
+  const el=$('vr-'+id);
+  if(el) el.remove();
+  viaStops=viaStops.filter(v=>v.id!==id);
+  updateViaNumbers();
+}
+
+function updateViaNumbers(){
+  const rows=$('via-container').querySelectorAll('.via-row');
+  rows.forEach((r,i)=>{
+    const numEl=r.querySelector('.via-drag');
+    if(numEl) numEl.title=`Via ${i+1} — Drag to reorder`;
+  });
+}
+
+// Drag-and-drop handlers
+function viaDragStart(e){
+  dragSrcEl=this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',this.dataset.viaId);
+}
+function viaDragOver(e){e.preventDefault();e.dataTransfer.dropEffect='move';}
+function viaDragEnter(e){this.classList.add('drag-over');}
+function viaDragLeave(e){this.classList.remove('drag-over');}
+function viaDrop(e){
+  e.preventDefault();
+  this.classList.remove('drag-over');
+  if(dragSrcEl!==this){
+    const container=$('via-container');
+    const allRows=[...container.querySelectorAll('.via-row')];
+    const srcIdx=allRows.indexOf(dragSrcEl);
+    const dstIdx=allRows.indexOf(this);
+    if(srcIdx<dstIdx){
+      container.insertBefore(dragSrcEl,this.nextSibling);
+    } else {
+      container.insertBefore(dragSrcEl,this);
+    }
+    // Reorder viaStops array to match DOM order
+    reorderViaStops();
+  }
+}
+function viaDragEnd(e){
+  this.classList.remove('dragging');
+  $('via-container').querySelectorAll('.via-row').forEach(r=>r.classList.remove('drag-over'));
+}
+function reorderViaStops(){
+  const rows=$('via-container').querySelectorAll('.via-row');
+  const newOrder=[];
+  rows.forEach(r=>{
+    const vid=parseInt(r.dataset.viaId);
+    const vs=viaStops.find(v=>v.id===vid);
+    if(vs) newOrder.push(vs);
+  });
+  viaStops=newOrder;
+  updateViaNumbers();
+}
+function setupAC(){
+  bindAC('if','af',s=>{stFrom=s;$('if').value=s.name;closeAC('af');chk();});
+  bindAC('it','at',s=>{stTo=s;$('it').value=s.name;closeAC('at');chk();});
+}
+function bindAC(inpId,listId,onSel){
+  const inp=$(inpId),lst=$(listId);
+  inp.addEventListener('input',()=>{
+    const res=srch(inp.value);
+    lst.innerHTML=res.map((s,i)=>
+      `<div class="ai" data-i="${i}"><span>${hl(s.name,inp.value.trim())}</span>${s.code?`<span class="acode">${s.code}</span>`:''}</div>`
+    ).join('');
+    lst._r=res;lst.classList.toggle('open',res.length>0);
+    lst.querySelectorAll('.ai').forEach(el=>{el.onclick=()=>onSel(res[+el.dataset.i]);});
+  });
+  document.addEventListener('click',e=>{if(!inp.contains(e.target))closeAC(listId);});
+}
+const PRESETS=[
+  {f:'PNBE',t:'LJN', label:'Patna → Lucknow'},
+  {f:'NDLS',t:'CSTM',label:'New Delhi → Mumbai'},
+  {f:'HWH', t:'MAS', label:'Howrah → Chennai'},
+  {f:'NDLS',t:'ADI', label:'New Delhi → Ahmedabad'},
+  {f:'SC',  t:'SBC', label:'Secunderabad → Bangalore'},
+  {f:'NGP', t:'PUNE',label:'Nagpur → Pune'},
+];
+function buildPresets(){
+  const c=$('pres');c.innerHTML='';
+  for(const p of PRESETS){
+    const f=STATIONS.find(s=>s.code===p.f),t=STATIONS.find(s=>s.code===p.t);
+    if(!f||!t)continue;
+    const b=document.createElement('button');
+    b.className='pb';
+    b.innerHTML=`<span>${p.label}</span><span class="pd">~${Math.round(hav(f.lat,f.lng,t.lat,t.lng))}km</span>`;
+    b.onclick=()=>{stFrom=f;stTo=t;$('if').value=f.name;$('it').value=t.name;chk();doRoute();};
+    c.appendChild(b);
+  }
+}
+
+// ── DIJKSTRA (reusable) ──
+function dijkstra(srcNid,dstNid,penalty){
+  // penalty: Map(edgeKey -> extra cost) for alternate route finding
+  const N=NODES.length;
+  const dist=new Float64Array(N).fill(Infinity);
+  const prev=new Int32Array(N).fill(-1);
+  const vis=new Uint8Array(N);
+  dist[srcNid]=0;
+  const heap=new MinHeap();
+  heap.push(0,srcNid);
+  let iter=0;
+  while(heap.size()>0){
+    const[d,u]=heap.pop();
+    if(vis[u])continue;
+    vis[u]=1;
+    if(u===dstNid)break;
+    if(++iter>3000000)return null;
+    const nbs=ADJ[u];
+    if(!nbs)continue;
+    for(const nb of nbs){
+      const v=nb[0];let w=nb[1];
+      if(vis[v])continue;
+      if(penalty){const pk=u+'_'+v;if(penalty.has(pk))w+=penalty.get(pk);}
+      const nd=d+w;
+      if(nd<dist[v]){dist[v]=nd;prev[v]=u;heap.push(nd,v);}
+    }
+  }
+  if(dist[dstNid]===Infinity)return null;
+  const path=[];
+  for(let c=dstNid;c!==-1;c=prev[c])path.push(c);
+  path.reverse();
+  return{path,dist:dist[dstNid]};
+}
+
+function doRoute(){
+  if(!stFrom||!stTo)return;
+  lRoute.clearLayers();clearMk();
+  $('alt-wrap').style.display='none';$('alt-wrap').innerHTML='';
+  setSt('L',`Computing shortest: ${stFrom.name} → ${stTo.name}...`);
+  $('rr').classList.remove('show');
+  setTimeout(()=>{try{runRoute();}catch(e){setSt('er','Error: '+e.message);console.error(e);}},30);
+}
+
+function runRoute(){
+  const from=stFrom,to=stTo;
+  // Build waypoints: [from, ...vias, to] with their nids
+  let waypoints=[{station:from,nid:selPlatformFrom?selPlatformFrom.nid:from.nid}];
+  for(const v of viaStops){
+    if(!v.station)continue;
+    waypoints.push({station:v.station,nid:v.platform?v.platform.nid:v.station.nid});
+  }
+  waypoints.push({station:to,nid:selPlatformTo?selPlatformTo.nid:to.nid});
+  
+  // Chain Dijkstra for each leg
+  let fullPath=[],totalDist=0;
+  for(let i=0;i<waypoints.length-1;i++){
+    const result=dijkstra(waypoints[i].nid,waypoints[i+1].nid,null);
+    if(!result){
+      setSt('er',`No path: ${waypoints[i].station.name} → ${waypoints[i+1].station.name}`);
+      return;
+    }
+    if(i>0) result.path.shift(); // avoid duplicate node at junction
+    fullPath.push(...result.path);
+    totalDist+=result.dist;
+  }
+  
+  displayRoute(fullPath,from,to,totalDist,0);
+  lastRoutePath=fullPath;
+}
+
+let allRoutes=[]; // [{path,dist,label}]
+let activeRouteIdx=0;
+
+function displayRoute(path,from,to,totalDist,routeIdx){
+  lRoute.clearLayers();clearMk();
+  lastRoutePath=path;
+  onRouteComputed(path,from,to,totalDist);
+  mA=L.marker([from.lat,from.lng],{icon:mkIco('g')}).addTo(map).bindPopup(`<b>${from.name}</b>${from.code?'<br>'+from.code:''}`);
+  mB=L.marker([to.lat,to.lng],{icon:mkIco('r')}).addTo(map).bindPopup(`<b>${to.name}</b>${to.code?'<br>'+to.code:''}`);
+  map.fitBounds(L.latLngBounds([[from.lat,from.lng],[to.lat,to.lng]]),{padding:[60,60]});
+  const src=path[0],dst=path[path.length-1];
+  const pathSet=new Set(path);
+  const mids=STATIONS.filter(s=>s.nid!==src&&s.nid!==dst&&pathSet.has(s.nid))
+    .sort((a,b)=>path.indexOf(a.nid)-path.indexOf(b.nid));
+  showResult(from,to,totalDist,path.length,mids);
+  const label=routeIdx===0?'SHORTEST':'ALT '+(routeIdx);
+  setSt('ok',`[${label}] ${from.name} → ${to.name} · ${Math.round(totalDist)} km · ${path.length} nodes`);
+  $('h-route').style.display='';$('h-dist').textContent=Math.round(totalDist)+' km';
+  // Highlight active alt button
+  document.querySelectorAll('.alt-btn').forEach((b,i)=>b.classList.toggle('active',i===routeIdx));
+}
+
+// ── ALTERNATE ROUTES ──
+function doAltRoutes(){
+  if(!stFrom||!stTo)return;
+  lRoute.clearLayers();clearMk();
+  setSt('L','Finding alternate routes...');
+  $('rr').classList.remove('show');
+  setTimeout(()=>{try{findAlternates();}catch(e){setSt('er','Error: '+e.message);console.error(e);}},30);
+}
+
+function findAlternates(){
+  const from=stFrom,to=stTo;
+  const srcNid=selPlatformFrom?selPlatformFrom.nid:from.nid;
+  const dstNid=selPlatformTo?selPlatformTo.nid:to.nid;
+  allRoutes=[];
+  
+  // Route 0: shortest
+  const r0=dijkstra(srcNid,dstNid,null);
+  if(!r0){setSt('er','No path found');return;}
+  allRoutes.push({path:r0.path,dist:r0.dist,label:'Shortest'});
+  
+  // Find up to 4 alternates by penalizing edges on previous paths
+  const penaltyBase=r0.dist*0.3; // 30% of shortest distance as penalty
+  let cumPenalty=new Map();
+  for(let alt=1;alt<=4;alt++){
+    // Add penalties from the last found route
+    const lastPath=allRoutes[allRoutes.length-1].path;
+    for(let i=0;i<lastPath.length-1;i++){
+      const k1=lastPath[i]+'_'+lastPath[i+1];
+      const k2=lastPath[i+1]+'_'+lastPath[i];
+      cumPenalty.set(k1,(cumPenalty.get(k1)||0)+penaltyBase);
+      cumPenalty.set(k2,(cumPenalty.get(k2)||0)+penaltyBase);
+    }
+    const rn=dijkstra(srcNid,dstNid,cumPenalty);
+    if(!rn)break;
+    // Check it's actually different (>10% different nodes)
+    const prevNodes=new Set(allRoutes[allRoutes.length-1].path);
+    const newNodes=rn.path.filter(n=>!prevNodes.has(n)).length;
+    if(newNodes<rn.path.length*0.1)break; // too similar, stop
+    allRoutes.push({path:rn.path,dist:rn.dist,label:'Alt '+alt});
+  }
+  
+  // Build alt route selector UI
+  const wrap=$('alt-wrap');
+  wrap.style.display='';
+  wrap.innerHTML=allRoutes.map((r,i)=>
+    `<button class="alt-btn${i===0?' active':''}" onclick="switchRoute(${i})">
+      <span>${r.label} ${i===0?'':'(+'+Math.round(r.dist-allRoutes[0].dist)+' km)'}</span>
+      <span><span class="alt-tag ${i===0?'shortest':'alt'}">${Math.round(r.dist)} km</span></span>
+    </button>`
+  ).join('');
+  
+  setSt('ok',`Found ${allRoutes.length} routes · Shortest: ${Math.round(allRoutes[0].dist)} km`);
+  // Display shortest
+  displayRoute(allRoutes[0].path,from,to,allRoutes[0].dist,0);
+}
+
+function switchRoute(idx){
+  if(!allRoutes[idx])return;
+  activeRouteIdx=idx;
+  displayRoute(allRoutes[idx].path,stFrom,stTo,allRoutes[idx].dist,idx);
+}
+
+// ── SIDING LOOKUP ──
+let sdLookupStation=null;
+function setupSidingLookup(){
+  bindAC('sd-inp','sd-ac',s=>{
+    sdLookupStation=s;
+    $('sd-inp').value=s.name+(s.code?' ('+s.code+')':'');
+    closeAC('sd-ac');
+  });
+}
+function lookupSidings(){
+  if(!sdLookupStation){setSt('er','Select a station first');return;}
+  if(typeof showSidings==='function') showSidings(null,sdLookupStation);
+  const st=sdLookupStation;
+  const pf=st.platformNodes?st.platformNodes.length:0;
+  const sd=st.sidingNodes?st.sidingNodes.length:0;
+  $('sd-info').innerHTML=`<b>${st.name}</b> ${st.code||''}<br>Platforms: ${pf||'N/A'} · Sidings: ${sd||'N/A'}`;
+}
+
+// ── FIND NEAREST SIDING ──
+let sfFromStation=null,sfToStation=null;
+let sfLayer=null;
+function setupSidingFinder(){
+  bindAC('sf-from','sf-ac-from',s=>{
+    sfFromStation=s;$('sf-from').value=s.name+(s.code?' ('+s.code+')':'');
+    closeAC('sf-ac-from');
+  });
+  bindAC('sf-to','sf-ac-to',s=>{
+    sfToStation=s;$('sf-to').value=s.name+(s.code?' ('+s.code+')':'');
+    closeAC('sf-ac-to');
+  });
+}
+function findNearestSiding(){
+  if(!sfFromStation||!sfToStation){setSt('er','Select both From and To stations');return;}
+  setSt('L','Finding sidings along route...');
+  setTimeout(()=>{
+    try{computeNearestSidings();}catch(e){setSt('er','Error: '+e.message);console.error(e);}
+  },30);
+}
+function computeNearestSidings(){
+  const result=dijkstra(sfFromStation.nid,sfToStation.nid,null);
+  if(!result){setSt('er','No path between these stations');return;}
+  const path=result.path;
+  const pathSet=new Set(path);
+  
+  // Find all stations along this segment that have sidings
+  let sidings=[];
+  let cumDist=0;
+  for(let i=0;i<path.length-1;i++){
+    const nA=path[i],nB=path[i+1];
+    const nbs=ADJ[nA];
+    let edgeDist=0;
+    if(nbs){for(const nb of nbs){if(nb[0]===nB){edgeDist=nb[1];break;}}}
+    cumDist+=edgeDist;
+    
+    // Check if this node is a station with sidings
+    const st=STATIONS.find(s=>s.nid===nB);
+    if(st&&st.sidingNodes&&st.sidingNodes.length>0){
+      sidings.push({
+        station:st,
+        km:Math.round(cumDist*10)/10,
+        sidingCount:st.sidingNodes.length,
+        types:[...new Set(st.sidingNodes.map(s=>s.type))]
+      });
+    }
+  }
+  
+  // Show results
+  const resDiv=$('sf-result');
+  if(sidings.length===0){
+    resDiv.style.display='';
+    resDiv.innerHTML='<div style="color:var(--dim);padding:6px">No sidings found along this segment</div>';
+    setSt('ok','No sidings on this segment');
+    return;
+  }
+  
+  resDiv.style.display='';
+  resDiv.innerHTML=`<div style="color:var(--amber);padding:2px 0 6px;font-size:9px">${sidings.length} SIDINGS FOUND · ${Math.round(result.dist)} km segment</div>`+
+    sidings.map((s,i)=>`<div class="sf-item" onclick="showSidingOnMap(${i})">
+      <span class="sf-km">${s.km} km</span>
+      <b>${s.station.name}</b>${s.station.code?' '+s.station.code:''}
+      <br><span class="sf-type">${s.types.map(t=>t==='y'?'yard':'siding').join(', ')} · ${s.sidingCount} tracks</span>
+    </div>`).join('');
+  
+  // Store for map interaction
+  window._sfSidings=sidings;
+  
+  // Show on map
+  if(sfLayer){sfLayer.remove();sfLayer=null;}
+  sfLayer=L.layerGroup().addTo(map);
+  
+  // Draw the segment path
+  const ll=path.map(n=>{const nd=NODES[n];return[nd[1],nd[0]];});
+  L.polyline(ll,{color:'#e67e22',weight:3,opacity:0.6,dashArray:'6 4'}).addTo(sfLayer);
+  
+  // Mark siding stations
+  for(const s of sidings){
+    L.circleMarker([s.station.lat,s.station.lng],{
+      radius:7,fillColor:'#e67e22',color:'#fff',weight:2,fillOpacity:0.9
+    }).bindTooltip(
+      `<b>${s.station.name}</b>${s.station.code?'<br>'+s.station.code:''}<br>${s.sidingCount} siding tracks<br>${s.km} km from ${sfFromStation.name}`,
+      {className:'dtt',direction:'top'}
+    ).addTo(sfLayer);
+  }
+  
+  // Fit bounds
+  map.fitBounds(L.latLngBounds(ll),{padding:[60,60]});
+  setSt('ok',`${sidings.length} sidings found · Nearest: ${sidings[0].station.name} at ${sidings[0].km} km`);
+}
+function showSidingOnMap(idx){
+  const s=window._sfSidings&&window._sfSidings[idx];
+  if(!s)return;
+  if(typeof showSidings==='function') showSidings(null,s.station);
+}
+
+// ── ROUTE STATIONS ONLY ──
+function togRouteStations(el){
+  el.classList.toggle('on');
+  if(el.classList.contains('on')){
+    buildRouteStationsLayer();
+    map.addLayer(lRSO);
+    // Hide full station layer
+    map.removeLayer(lSta);$('tg-st').classList.remove('on');
+  } else {
+    map.removeLayer(lRSO);
+    map.addLayer(lSta);$('tg-st').classList.add('on');
+  }
+}
+function buildRouteStationsLayer(){
+  lRSO.clearLayers();
+  const pathSet=new Set();
+  if(lastRoutePath) lastRoutePath.forEach(nid=>pathSet.add(nid));
+  for(const tr of trainRoutes.values()){
+    if(tr.visible && tr.stationList){
+      tr.stationList.forEach(st=>pathSet.add(st.stNid));
+    }
+  }
+  if(pathSet.size===0) return;
+  const routeStations=STATIONS.filter(s=>pathSet.has(s.nid));
+  for(const s of routeStations){
+    const pfn=s.platformNodes?s.platformNodes.length:0;
+    const sdn=s.sidingNodes?s.sidingNodes.length:0;
+    L.circleMarker([s.lat,s.lng],{
+      radius:4,fillColor:'#2ed573',color:'#fff',weight:1.5,fillOpacity:0.9
+    }).bindTooltip(
+      `<b>${s.name}</b>${s.code?'<br><span style="color:#00e5cc">'+s.code+'</span>':''}
+       ${pfn?'<br>'+pfn+' platforms':''}
+       ${sdn?'<br>'+sdn+' sidings':''}`,
+      {className:'dtt',direction:'top'}
+    ).addTo(lRSO);
+    // Show platform dots for stations on the route
+    if(s.platformNodes){
+      for(const pf of s.platformNodes){
+        L.circleMarker([pf.lat,pf.lng],{
+          radius:3,fillColor:'#f39c12',color:'#f39c12',weight:1,fillOpacity:0.8
+        }).bindTooltip(
+          `Platform ${pf.ref}`,{className:'dtt',direction:'top'}
+        ).addTo(lRSO);
+      }
+    }
+  }
+}
+function showResult(from,to,dist,nCnt,mids){
+  $('rrf').textContent=from.name+(from.code?' ('+from.code+')':'');
+  $('rrt').textContent=to.name+(to.code?' ('+to.code+')':'');
+  $('rrd').textContent=Math.round(dist)+' km';
+  $('rrn').textContent=nCnt.toLocaleString();
+  $('rr').classList.add('show');
+  if(mids.length>0){
+    $('tl').style.display='';
+    const all=[{n:from.name,c:from.code,t:'o',d:0},
+      ...mids.map(s=>({n:s.name,c:s.code,t:'m',d:Math.round(hav(from.lat,from.lng,s.lat,s.lng))})),
+      {n:to.name,c:to.code,t:'d',d:Math.round(dist)}];
+    $('tlb').innerHTML=all.map(s=>`
+      <div class="tli ${s.t}">
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center">
+          <div class="tld"></div><div class="tlv"></div>
+        </div>
+        <div>
+          <div class="tln">${s.n}${s.c?` <span style="font-family:monospace;font-size:10px;color:#ffb300">${s.c}</span>`:''}</div>
+          ${s.t!=='o'?`<div class="tlx">${s.d} km from origin</div>`:''}
+        </div>
+      </div>`).join('');
+  }else{$('tl').style.display='none';}
+}
+function doClear(){
+  lRoute.clearLayers();clearMk();stFrom=stTo=null;
+  selPlatformFrom=null;selPlatformTo=null;
+  document.querySelectorAll('.pf-sel').forEach(e=>e.remove());
+  $('if').value='';$('it').value='';
+  $('via-container').innerHTML='';viaStops=[];viaCount=0;
+  $('alt-wrap').style.display='none';$('alt-wrap').innerHTML='';allRoutes=[];
+  $('rr').classList.remove('show');$('h-route').style.display='none';
+  if(typeof simReset==='function') simReset();
+  if(simState&&simState.trainMarker){simState.trainMarker.remove();simState.trainMarker=null;}
+  if(typeof sidingLayer!=='undefined'&&sidingLayer){sidingLayer.remove();sidingLayer=null;}
+  const jp=document.getElementById('jp');if(jp)jp.remove();
+  chk();setSt('ok','Cleared');
+}
+function clearMk(){if(mA){mA.remove();mA=null;}if(mB){mB.remove();mB=null;}}
+function togL(n,el){
+  el.classList.toggle('on');
+  const lm={tr:lTracks,st:lSta,rt:lRoute,pf:lPlatforms}[n];
+  if(lm)el.classList.contains('on')?map.addLayer(lm):map.removeLayer(lm);
+}
+function toggleSection(head){
+  head.classList.toggle('open');
+  const body=head.nextElementSibling;
+  if(body&&body.classList.contains('sec-body')){
+    body.classList.toggle('open');
+  } else {
+    // Search within parent for sec-body (handles nested structures like .rr, .jp)
+    const parent=head.parentElement;
+    if(parent){
+      const b=parent.querySelector(':scope > .sec-body, :scope > div > .sec-body');
+      if(b && b!==body) b.classList.toggle('open');
+    }
+  }
+}
+function mkIco(c){
+  const col=c==='g'?'#2ed573':'#ff4757';
+  return L.divIcon({html:`<div style="width:13px;height:13px;border-radius:50%;background:${col};border:2px solid white;box-shadow:0 0 10px ${col}"></div>`,className:'',iconSize:[13,13],iconAnchor:[6,6]});
+}
+class MinHeap{
+  constructor(){this.h=[];}
+  size(){return this.h.length;}
+  push(d,id){
+    this.h.push([d,id]);let i=this.h.length-1;
+    while(i>0){const p=(i-1)>>1;if(this.h[p][0]<=this.h[i][0])break;[this.h[p],this.h[i]]=[this.h[i],this.h[p]];i=p;}
+  }
+  pop(){
+    const top=this.h[0],last=this.h.pop();
+    if(this.h.length>0){
+      this.h[0]=last;let i=0;
+      for(;;){let s=i,l=2*i+1,r=2*i+2;
+        if(l<this.h.length&&this.h[l][0]<this.h[s][0])s=l;
+        if(r<this.h.length&&this.h[r][0]<this.h[s][0])s=r;
+        if(s===i)break;[this.h[s],this.h[i]]=[this.h[i],this.h[s]];i=s;}
+    }
+    return top;
+  }
+}
+// ═══ LIVE TRAIN TRACKING ═══
+const LIVE_API='http://localhost:8081/api/live-trains';
+let trackedTrains=new Map(); // trainNum -> {data, marker, color}
+let liveRefreshTimer=null;
+let liveTrainData=[]; // raw API response cache
+const LT_COLORS=['#f39c12','#e74c3c','#2ecc71','#3498db','#9b59b6','#1abc9c','#e67e22','#e91e63','#00bcd4','#ff5722'];
+let ltColorIdx=0;
+
+function addLiveTrain(){
+  const inp=$('lt-num');
+  const num=inp.value.trim();
+  if(!num){return;}
+  if(trackedTrains.has(num)){inp.value='';return;}
+  const color=LT_COLORS[ltColorIdx%LT_COLORS.length];
+  ltColorIdx++;
+  trackedTrains.set(num,{data:null,marker:null,color:color});
+  inp.value='';
+  renderLiveCards();
+  // Fetch immediately
+  fetchLiveTrains();
+  // Start auto-refresh if not already running
+  if(!liveRefreshTimer){
+    liveRefreshTimer=setInterval(fetchLiveTrains,30000);
+  }
+}
+
+function removeLiveTrain(num){
+  const t=trackedTrains.get(num);
+  if(t&&t.marker){map.removeLayer(t.marker);}
+  trackedTrains.delete(num);
+  renderLiveCards();
+  if(trackedTrains.size===0&&liveRefreshTimer){
+    clearInterval(liveRefreshTimer);
+    liveRefreshTimer=null;
+    $('lt-status').textContent='';
+  }
+}
+
+async function fetchLiveTrains(){
+  if(trackedTrains.size===0)return;
+  $('lt-status').textContent='⟳ Fetching live data...';
+  try{
+    const resp=await fetch(LIVE_API);
+    const json=await resp.json();
+    if(json.success&&json.data){
+      liveTrainData=json.data;
+      updateTrackedTrains();
+      const now=new Date();
+      $('lt-status').textContent='Updated '+now.toLocaleTimeString();
+    }else{
+      $('lt-status').textContent='⚠ API returned no data';
+    }
+  }catch(e){
+    $('lt-status').textContent='⚠ Fetch failed — is live_proxy.js running?';
+    console.error('Live train fetch error:',e);
+  }
+}
+
+function updateTrackedTrains(){
+  for(const [num,info] of trackedTrains){
+    const matches=liveTrainData.filter(t=>t.train_number===num);
+    if(matches.length>0){
+      const t=matches[0];
+      info.data=t;
+      
+      // Get raw position
+      let lat=parseFloat(t.current_lat), lng=parseFloat(t.current_lng);
+      
+      // Snap to tracks
+      if(trainRoutes.has(num)){
+        // Snap to specific train route path
+        const route=trainRoutes.get(num);
+        let bestDist=Infinity,bestPos=[lat,lng];
+        for(const [rlat,rlng] of route.coords){
+          const d=(rlat-lat)**2+(rlng-lng)**2;
+          if(d<bestDist){bestDist=d;bestPos=[rlat,rlng];}
+        }
+        if(bestDist<0.01){lat=bestPos[0];lng=bestPos[1];}
+      }else if(NODES&&NODES.length>0){
+        // Snap to general track network
+        let bestDist=Infinity,bestIdx=-1;
+        const R=0.05;
+        for(let j=0;j<NODES.length;j++){
+          const nlng=NODES[j][0],nlat=NODES[j][1];
+          if(Math.abs(nlat-lat)>R||Math.abs(nlng-lng)>R)continue;
+          const d=(nlat-lat)**2+(nlng-lng)**2;
+          if(d<bestDist){bestDist=d;bestIdx=j;}
+        }
+        if(bestIdx>=0){lat=NODES[bestIdx][1];lng=NODES[bestIdx][0];}
+      }
+      
+      const pos=[lat,lng];
+      
+      if(info.marker){
+        info.marker.setLatLng(pos);
+      }else{
+        const icon=L.divIcon({
+          html:`<div style="position:relative">
+            <div class="lt-marker-label">${num}</div>
+            <div style="width:12px;height:12px;border-radius:50%;background:${info.color};border:2px solid #fff;box-shadow:0 0 10px ${info.color},0 0 20px ${info.color}40;animation:lt-pulse 2s ease-in-out infinite"></div>
+          </div>`,
+          className:'',
+          iconSize:[16,16],
+          iconAnchor:[8,8]
+        });
+        info.marker=L.marker(pos,{icon:icon,zIndexOffset:2000}).addTo(map);
+        info.marker.bindPopup(`<b>${t.train_name}</b><br>${t.train_number} • ${t.type}<br>At: ${t.current_station_name} (${t.current_station})`);
+      }
+      info.marker.setPopupContent(`<b>${t.train_name}</b><br>${t.train_number} • ${t.type}<br>At: ${t.current_station_name} (${t.current_station})<br>Next: ${t.next_station_name} (${t.next_station})<br>Dist: ${t.curr_distance} km`);
+    }else{
+      info.data=null;
+      if(info.marker){map.removeLayer(info.marker);info.marker=null;}
+    }
+  }
+  renderLiveCards();
+}
+
+function renderLiveCards(){
+  const list=$('lt-list');
+  if(trackedTrains.size===0){
+    list.innerHTML='<div class="lt-empty">No trains tracked yet</div>';
+    return;
+  }
+  let html='';
+  for(const [num,info] of trackedTrains){
+    const d=info.data;
+    if(d){
+      html+=`<div class="lt-card">
+        <button class="lt-card-rm" onclick="removeLiveTrain('${num}')" title="Remove">✕</button>
+        <div class="lt-card-head">
+          <div class="lt-card-dot" style="background:${info.color};box-shadow:0 0 8px ${info.color}"></div>
+          <span class="lt-card-num">${num}</span>
+          <span class="lt-card-name">${d.train_name}</span>
+        </div>
+        <div class="lt-card-info">
+          <div class="lt-info-row"><span class="lt-info-l">At</span><span class="lt-info-v">${d.current_station_name}</span></div>
+          <div class="lt-info-row"><span class="lt-info-l">Next</span><span class="lt-info-v">${d.next_station_name}</span></div>
+          <div class="lt-info-row"><span class="lt-info-l">Dist</span><span class="lt-info-v">${d.curr_distance} km</span></div>
+          <div class="lt-info-row"><span class="lt-info-l">Type</span><span class="lt-info-v">${d.type}</span></div>
+          <button class="btn-manage-live" style="width:100%; margin-top:8px; padding:7px; background:rgba(0,229,204,0.1); color:var(--teal); border:1px solid rgba(0,229,204,0.3); border-radius:4px; font-size:10px; font-weight:700; cursor:pointer; transition:all 0.2s; font-family:'Orbitron',sans-serif;" 
+            onclick="const dt = '${d.departure_date || d.startDate || new Date().toISOString().split('T')[0]}'; console.log('Managing train ${num} on', dt); startLiveDelayMgmt('${num}', dt, this)">
+            ⚙️ MANAGE
+          </button>
+        </div>
+      </div>`;
+    }else{
+      html+=`<div class="lt-card" style="border-color:rgba(255,71,87,.2)">
+        <button class="lt-card-rm" onclick="removeLiveTrain('${num}')" title="Remove">✕</button>
+        <div class="lt-card-head">
+          <div class="lt-card-dot" style="background:var(--dim);box-shadow:none;animation:none"></div>
+          <span class="lt-card-num">${num}</span>
+          <span class="lt-card-name" style="color:var(--dim)">Not found in live data</span>
+        </div>
+        <div class="lt-card-info">
+          <div class="lt-info-row"><span class="lt-info-l" style="color:var(--red)">Train may not be running right now</span></div>
+        </div>
+      </div>`;
+    }
+  }
+  list.innerHTML=html;
+}
+
+function focusLiveTrain(num){
+  const info=trackedTrains.get(num);
+  if(info&&info.data){
+    map.setView([info.data.current_lat,info.data.current_lng],10);
+    if(info.marker)info.marker.openPopup();
+  }
+}
+
+// ═══ TRAIN ROUTE SEARCH ═══
+const ROUTE_API='http://localhost:8082/api/train-route';
+let trainRoutes=new Map(); // trainNum -> {coords, polyline, color, visible, name}
+const TR_COLORS=['#e74c3c','#3498db','#2ecc71','#9b59b6','#e67e22','#1abc9c','#f39c12','#e91e63','#00bcd4','#ff5722'];
+let trColorIdx=0;
+
+async function traceRoute(waypoints, isShorten, pbar, pstatus) {
+  let targetWaypoints = waypoints;
+  if (isShorten) {
+    targetWaypoints = waypoints.filter((wp, idx) => {
+      return idx === 0 || idx === waypoints.length - 1 || wp.tt.halt_mins !== null;
+    });
+  }
+  
+  let fullPath = [targetWaypoints[0].nid];
+  let skipped = 0;
+  const maxIter = isShorten ? 1000000 : 200000;
+  
+  for (let i = 1; i < targetWaypoints.length; i++) {
+    let tNids = targetWaypoints[i].targetNids;
+    if (targetWaypoints[i].tt && targetWaypoints[i].tt.halt_mins === null) {
+      const stNode = NODES[targetWaypoints[i].nid];
+      let expanded = new Set(tNids);
+      const R = 2.0 / 111; 
+      for(let n=0; n<NODES.length; n++){
+        if (Math.abs(NODES[n][1] - stNode[1]) < R && Math.abs(NODES[n][0] - stNode[0]) < R) {
+          const d = hav(stNode[1], stNode[0], NODES[n][1], NODES[n][0]);
+          if(d < 2.0) expanded.add(n);
+        }
+      }
+      tNids = Array.from(expanded);
+      targetWaypoints[i].targetNids = tNids;
+    }
+  }
+
+  let i = 0;
+  while (i < targetWaypoints.length - 1) {
+    const srcNid = fullPath[fullPath.length - 1];
+    
+    let jumped = false;
+    if (!isShorten) {
+      let nextHalt = i + 1;
+      while (nextHalt < targetWaypoints.length - 1 && targetWaypoints[nextHalt].tt.halt_mins === null) {
+         nextHalt++;
+      }
+      let maxLookahead = Math.min(nextHalt - i, 20);
+      
+      for (let lookahead = maxLookahead; lookahead >= 2; lookahead--) {
+         if (i + lookahead < targetWaypoints.length) {
+            const targetWp = targetWaypoints[i+lookahead];
+            let res = trainRouteDijkstra(srcNid, targetWp.targetNids, maxIter, 9999);
+            
+            if (res && res.path.length > 1) {
+               let faithful = true;
+               for (let k = i + 1; k < i + lookahead; k++) {
+                  let near = false;
+                  for (let j = 0; j < res.path.length; j++) {
+                     const pNode = NODES[res.path[j]];
+                     if (hav(pNode[1], pNode[0], targetWaypoints[k].lat, targetWaypoints[k].lng) < 2.0) {
+                        near = true; break;
+                     }
+                  }
+                  if (!near) { faithful = false; break; }
+               }
+               
+               if (faithful) {
+                  for (let j = 1; j < res.path.length; j++) fullPath.push(res.path[j]);
+                  i += lookahead;
+                  jumped = true;
+                  break; 
+               }
+            }
+         }
+      }
+    }
+    
+    if (!jumped) {
+      const srcNode = NODES[srcNid];
+      const dstNode = NODES[targetWaypoints[i+1].nid];
+      let straightDist = hav(srcNode[1], srcNode[0], dstNode[1], dstNode[0]);
+      let maxDist = isShorten ? (straightDist * 3.0 + 100) : (straightDist * 2.5 + 25);
+      
+      let res = trainRouteDijkstra(srcNid, targetWaypoints[i+1].targetNids, maxIter, maxDist);
+      
+      // If first attempt fails, try progressively wider searches
+      if (!res || res.path.length <= 1) {
+        for (let mul = 4; mul <= 10; mul += 2) {
+          res = trainRouteDijkstra(srcNid, targetWaypoints[i+1].targetNids, maxIter * 2, straightDist * mul + 200);
+          if (res && res.path.length > 1) break;
+        }
+      }
+      
+      if (res && res.path.length > 1) {
+        for (let j = 1; j < res.path.length; j++) fullPath.push(res.path[j]);
+        i++;
+      } else {
+        // Cannot reach this station — skip it and try the next one
+        // NEVER draw a straight line; just drop the unreachable waypoint
+        skipped++;
+        if (i + 1 < targetWaypoints.length - 1) {
+          // Skip this waypoint, try the one after it from current position
+          targetWaypoints.splice(i + 1, 1);
+          // Don't increment i — re-try from same source to new i+1
+        } else {
+          // It's the last station — try one more ultra-wide search
+          res = trainRouteDijkstra(srcNid, targetWaypoints[i+1].targetNids, maxIter * 5, 99999);
+          if (res && res.path.length > 1) {
+            for (let j = 1; j < res.path.length; j++) fullPath.push(res.path[j]);
+          }
+          i++;
+        }
+      }
+    }
+    
+    if (pbar && pstatus && i % (isShorten ? 2 : 10) === 0) {
+      pbar.style.width = (isShorten ? 80 : 60) + ((i / targetWaypoints.length) * 20) + '%';
+      pstatus.textContent = `\u2714 Tracing ${isShorten?'shortcut':'leg'} ${i}/${targetWaypoints.length - 1}...`;
+      await tick();
+    }
+  }
+  
+  // Smooth out dead-end / loop-line detours for passing stations
+  const haltNids = new Set();
+  for (const wp of targetWaypoints) {
+    if (wp.tt && wp.tt.halt_mins !== null && wp.targetNids) {
+      wp.targetNids.forEach(n => haltNids.add(n));
+    }
+  }
+  
+  let cleanPath = [];
+  let seenIdx = new Map();
+  for (let i = 0; i < fullPath.length; i++) {
+    const node = fullPath[i];
+    if (seenIdx.has(node)) {
+      const prevIdx = seenIdx.get(node);
+      let hasHalt = false;
+      for (let j = prevIdx + 1; j < cleanPath.length; j++) {
+        if (haltNids.has(cleanPath[j])) { hasHalt = true; break; }
+      }
+      if (!hasHalt) {
+        while (cleanPath.length > prevIdx + 1) {
+          const popped = cleanPath.pop();
+          seenIdx.delete(popped);
+        }
+        continue;
+      }
+    }
+    cleanPath.push(node);
+    seenIdx.set(node, cleanPath.length - 1);
+  }
+  fullPath = cleanPath;
+  
+  let distKm = 0;
+  for(let i=1; i<fullPath.length; i++){
+    const n1 = NODES[fullPath[i-1]], n2 = NODES[fullPath[i]];
+    distKm += hav(n1[1], n1[0], n2[1], n2[0]);
+  }
+  
+  return { fullPath, targetWaypoints, skipped, distKm };
+}
+
+async function searchTrainRoute(){
+  const inp=$('tr-num');
+  const num=inp.value.trim();
+  if(!num)return;
+  
+  // Clear any existing train routes from the map to only show one at a time
+  for(const r of trainRoutes.values()){
+    if(r.polyline) map.removeLayer(r.polyline);
+  }
+  trainRoutes.clear();
+  
+  // Clear Route Planner and Simulator layers to prevent overlapping confusion
+  if(typeof lRoute !== 'undefined' && lRoute) lRoute.clearLayers();
+  if(typeof sfLayer !== 'undefined' && sfLayer) sfLayer.clearLayers();
+  if(typeof simState !== 'undefined' && simState.trainMarker){
+    simState.trainMarker.remove();
+    simState.trainMarker = null;
+  }
+  renderTrainRouteCards();
+  const btn=$('tr-btn');
+  btn.disabled=true;
+  btn.textContent='\u23f3 FETCHING...';
+  const pw=$('tr-progress-wrap');
+  pw.style.display='block';
+  const pbar=$('tr-pbar');
+  const pstatus=$('tr-pstatus');
+  pbar.style.width='10%';
+  pstatus.textContent='\u23f3 Scraping route from IndiaRailInfo...';
+  let pct=10;
+  const progressTimer=setInterval(()=>{pct=Math.min(pct+Math.random()*8,85);pbar.style.width=pct+'%';},2000);
+  try{
+    const resp=await fetch(`${ROUTE_API}?train=${num}`);
+    const json=await resp.json();
+    clearInterval(progressTimer);
+    if(json.success&&json.stations&&json.stations.length>0){
+      pbar.style.width='50%';
+      pstatus.textContent='\u2714 Got '+json.total_stations+' stations, mapping to graph...';
+      await tick();
+      
+      // ── Map ALL timetable stations to graph nodes ──
+      // Handles duplicate station codes (e.g. CHK = Chandni Chowk AND Chakeri)
+      // by picking the geographically closest match based on neighbor context.
+      const waypoints = [];
+      let unmapped = 0;
+      
+      // First pass: resolve each timetable station to candidate graph stations
+      const resolved = [];
+      for (let i = 0; i < json.stations.length; i++) {
+        const st = json.stations[i];
+        // Skip signal cabins, marshalling yards, outer cabins with prefixed codes
+        if (st.code && (st.code.startsWith('XX-') || st.code.startsWith('YY-'))) continue;
+        // Skip entries that are clearly not real stations
+        const nameLow = st.name.toLowerCase();
+        if (nameLow.includes('cabin') || nameLow.includes('marshalling') || 
+            nameLow.includes('flyover') || nameLow.includes('outer cabin') ||
+            nameLow.includes('advance starter')) continue;
+        
+        let candidates = [];
+        if (st.code) {
+          candidates = STATIONS.filter(s => s.code === st.code);
+        }
+        if (candidates.length === 0) {
+          candidates = STATIONS.filter(s => s.name.toLowerCase() === st.name.toLowerCase());
+        }
+        resolved.push({ tt: st, candidates, idx: i });
+      }
+      
+      // Second pass: disambiguate duplicate codes using geographic proximity
+      for (let i = 0; i < resolved.length; i++) {
+        const r = resolved[i];
+        if (r.candidates.length === 0) { unmapped++; continue; }
+        
+        let mapSt = r.candidates[0];
+        if (r.candidates.length > 1) {
+          // Find a nearby resolved neighbor for a reference lat/lng
+          let refLat = null, refLng = null;
+          if (waypoints.length > 0) {
+            refLat = waypoints[waypoints.length - 1].lat;
+            refLng = waypoints[waypoints.length - 1].lng;
+          } else {
+            for (let j = i + 1; j < resolved.length && j <= i + 5; j++) {
+              if (resolved[j].candidates.length === 1) {
+                refLat = resolved[j].candidates[0].lat;
+                refLng = resolved[j].candidates[0].lng;
+                break;
+              }
+            }
+          }
+          if (refLat !== null) {
+            let bestDist = Infinity;
+            for (const c of r.candidates) {
+              const d = (c.lat - refLat) ** 2 + (c.lng - refLng) ** 2;
+              if (d < bestDist) { bestDist = d; mapSt = c; }
+            }
+          }
+        }
+        
+        // Use platform node if timetable specifies a platform number
+        let useNid = mapSt.nid;
+        if (r.tt.platform && mapSt.platformNodes) {
+          const pf = mapSt.platformNodes.find(p => p.ref === String(r.tt.platform));
+          if (pf && ADJ[pf.nid] && ADJ[pf.nid].length > 0) {
+            useNid = pf.nid;
+          }
+        }
+        
+        let targetNids = [useNid];
+        if (!r.tt.platform && r.tt.halt_mins !== null) {
+          if (mapSt.platformNodes) targetNids.push(...mapSt.platformNodes.map(n=>n.nid));
+          if (mapSt.sidingNodes) targetNids.push(...mapSt.sidingNodes.map(n=>n.nid));
+        }
+        
+        // Avoid duplicate consecutive waypoints
+        if (waypoints.length === 0 || waypoints[waypoints.length - 1].nid !== useNid) {
+          waypoints.push({
+            nid: useNid, stNid: mapSt.nid,
+            st: mapSt,
+            lat: mapSt.lat, lng: mapSt.lng,
+            name: mapSt.name, code: mapSt.code || r.tt.code,
+            targetNids: targetNids,
+            tt: r.tt
+          });
+        }
+      }
+      
+      if (waypoints.length < 2) {
+        pstatus.textContent='\u26a0 Could not map enough stations to graph';
+        setTimeout(()=>{pw.style.display='none';},4000);
+        btn.disabled=false;btn.textContent='\ud83d\udd0d FETCH';return;
+      }
+      
+      pbar.style.width='60%';
+      pstatus.textContent='\u2714 Mapped '+waypoints.length+' stations ('+unmapped+' unmapped), tracing tracks...';
+      await tick();
+      
+      // ALWAYS trace normal route as the primary standard route
+      let primaryTrace = await traceRoute(waypoints, false, pbar, pstatus);
+      
+      // ALWAYS trace shortcut route in the background
+      pstatus.textContent = '\u2714 Checking for shortcuts...';
+      await tick();
+      let altTrace = await traceRoute(waypoints, true, pbar, pstatus);
+      
+      let savedKm = primaryTrace.distKm - altTrace.distKm;
+      let hasShortcut = savedKm > 0.5;
+      
+      if (primaryTrace.fullPath.length < 2) {
+        pstatus.textContent='\u26a0 Could not trace route through track network';
+        setTimeout(()=>{pw.style.display='none';},4000);
+        btn.disabled=false;btn.textContent='\ud83d\udd0d FETCH';return;
+      }
+      
+      pbar.style.width='100%';
+      pstatus.textContent='\u2714 Route ready! '+primaryTrace.fullPath.length+' track nodes via '+primaryTrace.targetWaypoints.length+' stations'+(primaryTrace.skipped?' ('+primaryTrace.skipped+' skipped)':'');
+      const color=TR_COLORS[trColorIdx%TR_COLORS.length];trColorIdx++;
+      const latlngs=primaryTrace.fullPath.map(nid=>[NODES[nid][1],NODES[nid][0]]);
+      const pl=L.polyline(latlngs,{color:color,weight:4,opacity:0.85}).addTo(lRoute);
+      
+      let altPl = null;
+      if (hasShortcut) {
+        const altLatlngs=altTrace.fullPath.map(nid=>[NODES[nid][1],NODES[nid][0]]);
+        altPl=L.polyline(altLatlngs,{color:'#f39c12',weight:4,opacity:0.9,dashArray:'5, 10'});
+        const isShorten = $('tg-shorten') && $('tg-shorten').classList.contains('on');
+        if (isShorten) {
+          altPl.addTo(lRoute);
+        }
+      }
+      
+      trainRoutes.set(num,{
+        coords:latlngs,rawCoords:[],polyline:pl,altPolyline:altPl,color:color,visible:true,
+        hasShortcut:hasShortcut, savedKm:savedKm,
+        name:json.train_number||num,totalPoints:json.total_stations,
+        snappedPoints:primaryTrace.targetWaypoints.length,waypointCount:primaryTrace.targetWaypoints.length,
+        stationList:primaryTrace.targetWaypoints
+      });
+      map.fitBounds(pl.getBounds(),{padding:[50,50]});
+      if(!$('tg-rt').classList.contains('on')) togLayer($('tg-rt'), lRoute);
+      inp.value='';renderTrainRouteCards();
+      btn.disabled=false;btn.textContent='\ud83d\udd0d FETCH';
+      if($('tg-rso').classList.contains('on')) buildRouteStationsLayer();
+      setTimeout(()=>{pw.style.display='none';},2000);
+    } else {
+      pstatus.textContent='\u26a0 Error or no stations found';
+      setTimeout(()=>{pw.style.display='none';},4000);
+      btn.disabled=false;btn.textContent='\ud83d\udd0d FETCH';
+    }
+  } catch(e) {
+    pstatus.textContent='\u26a0 Failed to fetch route data';
+    setTimeout(()=>{pw.style.display='none';},4000);
+    btn.disabled=false;btn.textContent='\ud83d\udd0d FETCH';
+    console.error(e);
+  }
+}
+
+// Short-hop Dijkstra for train route track-snapping between consecutive
+// timetable stations. Since ALL stations are included the hops are tiny,
+// so this always finds the single correct path.
+function trainRouteDijkstra(srcNid, targetNids, maxIter, maxDist){
+  const N=NODES.length;const dist=new Float64Array(N).fill(Infinity);
+  const prev=new Int32Array(N).fill(-1);const vis=new Uint8Array(N);
+  const targetSet = new Set(targetNids);
+  dist[srcNid]=0;const heap=new MinHeap();heap.push(0,srcNid);let iter=0;
+  let reachedNid = -1;
+  while(heap.size()>0){
+    const[d,u]=heap.pop();if(vis[u])continue;vis[u]=1;
+    if(targetSet.has(u)){reachedNid=u;break;}
+    if(++iter>maxIter)return null;
+    const nbs=ADJ[u];if(!nbs)continue;
+    for(const nb of nbs){const v=nb[0],w=nb[1];if(vis[v])continue;const nd=d+w;
+      if(maxDist && nd>maxDist)continue;
+      if(nd<dist[v]){dist[v]=nd;prev[v]=u;heap.push(nd,v);}}
+  }
+  if(reachedNid===-1)return null;
+  const path=[];for(let c=reachedNid;c!==-1;c=prev[c])path.push(c);path.reverse();return {path, reachedNid};
+}
+
+
+function removeTrainRoute(num){
+  const r=trainRoutes.get(num);
+  if(r&&r.polyline)lRoute.removeLayer(r.polyline);
+  if(r&&r.altPolyline)lRoute.removeLayer(r.altPolyline);
+  trainRoutes.delete(num);
+  renderTrainRouteCards();
+  if($('tg-rso').classList.contains('on')) buildRouteStationsLayer();
+}
+
+function toggleTrainRoute(num){
+  const r=trainRoutes.get(num);
+  if(!r)return;
+  r.visible=!r.visible;
+  const isShorten = $('tg-shorten') && $('tg-shorten').classList.contains('on');
+  if(r.visible){
+    r.polyline.addTo(lRoute);
+    if(r.altPolyline && isShorten) r.altPolyline.addTo(lRoute);
+  }else{
+    lRoute.removeLayer(r.polyline);
+    if(r.altPolyline) lRoute.removeLayer(r.altPolyline);
+  }
+  renderTrainRouteCards();
+  if($('tg-rso').classList.contains('on')) buildRouteStationsLayer();
+}
+
+function togShorten(el) {
+  const isOn = !el.classList.contains('on');
+  if ($('tg-shorten')) $('tg-shorten').classList.toggle('on', isOn);
+  if ($('sim-tg-shorten')) $('sim-tg-shorten').classList.toggle('on', isOn);
+  if ($('live-tg-shorten')) $('live-tg-shorten').classList.toggle('on', isOn);
+  if (typeof simState !== 'undefined' && simState.mode === 'timetable') {
+    if (!isOn && simState.originalTrace && simState.primaryTrace !== simState.originalTrace) {
+      // Revert to original route if shortcut was active
+      simState.isShorten = false;
+      simState.shortcutPrompted = false;
+      if (typeof onTimetableRouteComputed === 'function') {
+        onTimetableRouteComputed(simState.originalTrace.fullPath, simState.originalTrace.targetWaypoints, simState.originalTrace.distKm, simState.simNum, simState.ttData, simState.originalTrace, simState.altTrace, simState.hasShortcut, simState.savedKm, false, true);
+      }
+    } else {
+      // Just redraw the lines to show/hide the dashed option
+      const trace = simState.primaryTrace;
+      if (typeof renderColoredRoute === 'function') {
+        renderColoredRoute(trace.fullPath);
+      }
+    }
+  } else {
+    for (const [num, r] of trainRoutes) {
+      if (r.altPolyline) {
+        if (isOn && r.visible) {
+          r.altPolyline.addTo(lRoute);
+        } else {
+          lRoute.removeLayer(r.altPolyline);
+        }
+      }
+    }
+  }
+}
+
+function checkSimulateReady() {
+  const num = document.getElementById('sim-tr-num').value.trim();
+  const day = document.getElementById('sim-tr-day').value;
+  const btn = document.getElementById('sim-tr-btn');
+  if (num && day) {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+  } else {
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    btn.style.cursor = 'not-allowed';
+  }
+}
+
+async function fetchTrainDays() {
+  const inp = document.getElementById('sim-tr-num');
+  const num = inp ? inp.value.trim() : '';
+  const sel = document.getElementById('sim-tr-day');
+  if (!num || !sel) return;
+  
+  sel.innerHTML = '<option value="">Loading days...</option>';
+  checkSimulateReady();
+  
+  try {
+    const res = await fetch(`http://localhost:8082/api/train-days?train=${num}`);
+    if (!res.ok) throw new Error('API Error');
+    const json = await res.json();
+    if (json.success && json.days) {
+      sel.innerHTML = '<option value="" selected disabled>Select a day...</option>';
+      const dayMap = {
+        'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 
+        'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'
+      };
+      let daysToLoad = json.allDays ? ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] : json.days;
+      
+      if (!daysToLoad || daysToLoad.length === 0) {
+        daysToLoad = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      }
+      
+      daysToLoad.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = dayMap[d] || d;
+        sel.appendChild(opt);
+      });
+    } else {
+      throw new Error('No valid days data');
+    }
+  } catch (e) {
+    console.error('Failed to fetch train days:', e);
+    // Fallback to all days if failed
+    sel.innerHTML = `
+      <option value="" selected disabled>Select a day...</option>
+      <option value="Mon">Monday</option>
+      <option value="Tue">Tuesday</option>
+      <option value="Wed">Wednesday</option>
+      <option value="Thu">Thursday</option>
+      <option value="Fri">Friday</option>
+      <option value="Sat">Saturday</option>
+      <option value="Sun">Sunday</option>
+    `;
+  }
+  checkSimulateReady();
+}
+
+function focusTrainRoute(num){
+  const r=trainRoutes.get(num);
+  if(r&&r.polyline&&r.visible){
+    map.fitBounds(r.polyline.getBounds(),{padding:[50,50]});
+  }
+}
+
+function renderTrainRouteCards(){
+  const list=$('tr-list');
+  if(trainRoutes.size===0){
+    list.innerHTML='<div class="tr-empty">Enter a train number to see its original route on the map</div>';
+    return;
+  }
+  let html='';
+  for(const [num,r] of trainRoutes){
+    html+=`<div class="tr-card" onclick="focusTrainRoute('${num}')" style="cursor:pointer">
+      <button class="tr-card-rm" onclick="event.stopPropagation();removeTrainRoute('${num}')" title="Remove">✕</button>
+      <div class="tr-card-head">
+        <div class="tr-card-line" style="background:${r.color}"></div>
+        <span class="tr-card-num">${num}</span>
+        <span class="tr-card-name">Train Route</span>
+      </div>
+      <div class="tr-card-info">
+        <div class="lt-info-row"><span class="lt-info-l">Stations</span><span class="lt-info-v">${r.snappedPoints} mapped</span></div>
+        <div class="lt-info-row"><span class="lt-info-l">Total</span><span class="lt-info-v">${r.totalPoints} from timetable</span></div>
+        ${r.hasShortcut ? `<div class="lt-info-row" style="margin-top:4px"><span class="lt-info-l" style="color:#f39c12;font-weight:700">⚡ SHORTCUT</span><span class="lt-info-v" style="color:#f39c12;font-weight:700">Saves ${r.savedKm.toFixed(1)} km</span></div>` : ''}
+      </div>
+      <div class="tr-card-toggle" onclick="event.stopPropagation()">
+        <span class="ll">Show on map</span>
+        <div class="tog ${r.visible?'on':''}" onclick="toggleTrainRoute('${num}')"></div>
+      </div>
+    </div>`;
+  }
+  list.innerHTML=html;
+}
+
+initMap();
+loadGraph();
+// --- TIMETABLE SIMULATION ---
+async function startTimetableSimulation(){
+  const inp=$('sim-tr-num');
+  const num=inp.value.trim();
+  if(!num)return;
+  
+  for(const r of trainRoutes.values()){
+    if(r.polyline) map.removeLayer(r.polyline);
+  }
+  trainRoutes.clear();
+  if(lRoute) lRoute.clearLayers();
+  if(typeof simState !== 'undefined' && simState.trainMarker){
+    simState.trainMarker.remove();
+    simState.trainMarker = null;
+  }
+  
+  const btn=$('sim-tr-btn');
+  btn.disabled=true;
+  btn.textContent='\u23f3 FETCHING...';
+  const pw=$('sim-progress-wrap');
+  pw.style.display='block';
+  const pbar=$('sim-pbar');
+  const pstatus=$('sim-pstatus');
+  pbar.style.width='10%';
+  pstatus.textContent='\u23f3 Scraping timetable...';
+  let pct=10;
+  const progressTimer=setInterval(()=>{pct=Math.min(pct+Math.random()*8,85);pbar.style.width=pct+'%';},2000);
+  
+  try{
+    const resp=await fetch(`${ROUTE_API}?train=${num}&xing=true`);
+    const json=await resp.json();
+    clearInterval(progressTimer);
+    if(json.success&&json.stations&&json.stations.length>0){
+      pbar.style.width='50%';
+      pstatus.textContent='\u2714 Mapping stations...';
+      await tick();
+      
+      const waypoints = [];
+      let unmapped = 0;
+      const resolved = [];
+      for (let i = 0; i < json.stations.length; i++) {
+        const st = json.stations[i];
+        if (st.code && (st.code.startsWith('XX-') || st.code.startsWith('YY-'))) continue;
+        const nameLow = st.name.toLowerCase();
+        if (nameLow.includes('cabin') || nameLow.includes('marshalling') || 
+            nameLow.includes('flyover') || nameLow.includes('outer cabin') ||
+            nameLow.includes('advance starter')) continue;
+        
+        let candidates = [];
+        if (st.code) candidates = STATIONS.filter(s => s.code === st.code);
+        if (candidates.length === 0) candidates = STATIONS.filter(s => s.name.toLowerCase() === st.name.toLowerCase());
+        resolved.push({ tt: st, candidates, idx: i });
+      }
+      
+      for (let i = 0; i < resolved.length; i++) {
+        const r = resolved[i];
+        if (r.candidates.length === 0) { unmapped++; continue; }
+        
+        let mapSt = r.candidates[0];
+        if (r.candidates.length > 1) {
+          let refLat = null, refLng = null;
+          if (waypoints.length > 0) {
+            refLat = waypoints[waypoints.length - 1].lat;
+            refLng = waypoints[waypoints.length - 1].lng;
+          } else {
+            for (let j = i + 1; j < resolved.length && j <= i + 5; j++) {
+              if (resolved[j].candidates.length === 1) {
+                refLat = resolved[j].candidates[0].lat;
+                refLng = resolved[j].candidates[0].lng;
+                break;
+              }
+            }
+          }
+          if (refLat !== null) {
+            let bestDist = Infinity;
+            for (const c of r.candidates) {
+              const d = (c.lat - refLat) ** 2 + (c.lng - refLng) ** 2;
+              if (d < bestDist) { bestDist = d; mapSt = c; }
+            }
+          }
+        }
+        
+        let useNid = mapSt.nid;
+        if (r.tt.platform && mapSt.platformNodes) {
+          const pf = mapSt.platformNodes.find(p => p.ref === String(r.tt.platform));
+          if (pf && ADJ[pf.nid] && ADJ[pf.nid].length > 0) useNid = pf.nid;
+        }
+        
+        let targetNids = [useNid];
+        if (!r.tt.platform) {
+          if (mapSt.platformNodes) targetNids.push(...mapSt.platformNodes.map(n=>n.nid));
+          if (mapSt.sidingNodes) targetNids.push(...mapSt.sidingNodes.map(n=>n.nid));
+        }
+        
+        if (waypoints.length === 0 || waypoints[waypoints.length - 1].nid !== useNid) {
+          waypoints.push({
+            nid: useNid, stNid: mapSt.nid,
+            st: mapSt,
+            lat: mapSt.lat, lng: mapSt.lng,
+            name: mapSt.name, code: mapSt.code || r.tt.code,
+            targetNids: targetNids,
+            tt: r.tt
+          });
+        }
+      }
+      
+      if (waypoints.length < 2) {
+        pstatus.textContent='\u26a0 Could not map enough stations';
+        setTimeout(()=>{pw.style.display='none';},4000);
+        btn.disabled=false;btn.textContent='▶ SIMULATE';return;
+      }
+      
+      pbar.style.width='60%';
+      pstatus.textContent='\u2714 Tracing route...';
+      await tick();
+      
+      let primaryTrace = await traceRoute(waypoints, false, pbar, pstatus);
+      
+      pstatus.textContent = '\u2714 Checking for shortcuts...';
+      await tick();
+      let altTrace = await traceRoute(waypoints, true, pbar, pstatus);
+      
+      let savedKm = primaryTrace.distKm - altTrace.distKm;
+      let hasShortcut = savedKm > 0.5;
+      
+      if (primaryTrace.fullPath.length < 2) {
+        pstatus.textContent='\u26a0 Could not trace route';
+        setTimeout(()=>{pw.style.display='none';},4000);
+        btn.disabled=false;btn.textContent='▶ SIMULATE';return;
+      }
+      
+      pbar.style.width='100%';
+      pstatus.textContent='\u2714 Ready for simulation!';
+      setTimeout(()=>{pw.style.display='none';},2000);
+      btn.disabled=false;btn.textContent='▶ SIMULATE';
+      
+      const latlngs=primaryTrace.fullPath.map(nid=>{const n=NODES[nid];return[n[1],n[0]];});
+      const pl=L.polyline(latlngs,{color:'#3498db',weight:4,opacity:0.85}).addTo(lRoute);
+      
+      let altPl = null;
+      const isShorten = $('sim-tg-shorten') && $('sim-tg-shorten').classList.contains('on');
+      const simInfo = $('sim-shortcut-info');
+      const simText = $('sim-shortcut-text');
+      
+      if (hasShortcut) {
+        const altLatlngs=altTrace.fullPath.map(nid=>[NODES[nid][1],NODES[nid][0]]);
+        altPl=L.polyline(altLatlngs,{color:'#f39c12',weight:4,opacity:0.9,dashArray:'5, 10'});
+        if ($('tg-shorten') && $('tg-shorten').classList.contains('on') || isShorten) {
+          altPl.addTo(lRoute);
+        }
+        if (simInfo && simText) {
+          simInfo.style.display = 'block';
+          simText.textContent = `Skipping non-halts saves ${savedKm.toFixed(1)} km.`;
+        }
+      } else {
+        if (simInfo) simInfo.style.display = 'none';
+      }
+      
+      trainRoutes.set(num,{
+        coords:latlngs,rawCoords:[],polyline:pl,altPolyline:altPl,color:'#3498db',visible:true,
+        hasShortcut:hasShortcut, savedKm:savedKm,
+        name:num,totalPoints:0,
+        snappedPoints:primaryTrace.targetWaypoints.length,waypointCount:primaryTrace.targetWaypoints.length,
+        stationList:primaryTrace.targetWaypoints
+      });
+      
+      let simTrace = primaryTrace;
+      if(typeof onTimetableRouteComputed === 'function') {
+        onTimetableRouteComputed(simTrace.fullPath, simTrace.targetWaypoints, simTrace.distKm, num, json, primaryTrace, altTrace, hasShortcut, savedKm, false);
+      } else {
+        console.error('onTimetableRouteComputed not found!');
+      }
+
+    } else {
+      pstatus.textContent='\u26a0 Error or no stations found';
+      setTimeout(()=>{pw.style.display='none';},4000);
+      btn.disabled=false;btn.textContent='▶ SIMULATE';
+    }
+  } catch(e) {
+    pstatus.textContent='\u26a0 Failed to fetch route';
+    setTimeout(()=>{pw.style.display='none';},4000);
+    btn.disabled=false;btn.textContent='▶ SIMULATE';
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
